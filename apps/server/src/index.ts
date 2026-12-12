@@ -23,6 +23,15 @@ async function main(): Promise<void> {
   if (env.publicWebUrl.includes("localhost")) {
     console.warn("PUBLIC_WEB_URL points to localhost. Email links may not work outside this machine.");
   }
+  console.log(`  database: ${env.databasePath}`);
+  if (
+    process.env.NODE_ENV === "production" &&
+    !env.databasePath.startsWith("/data")
+  ) {
+    console.warn(
+      "DATABASE_PATH is not under /data. On Render, mount a persistent disk at /data or accounts can be lost on restart.",
+    );
+  }
   const server = await buildServer({ env });
 
   const shutdown = async (signal: string) => {

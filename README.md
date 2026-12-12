@@ -173,6 +173,9 @@ pnpm build
 - Set `ERROR_WEBHOOK_URL` to receive JSON reports for unexpected server errors.
 - Back up the database before a deploy. SQLite is single-node; move to Postgres
   before running more than one server instance.
+- On Render, mount a persistent disk at `/data` and set
+  `DATABASE_PATH=/data/tessera.db`. Without it, accounts and scores are lost
+  when the service restarts or redeploys.
 
 ## Checks
 

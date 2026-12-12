@@ -16,4 +16,6 @@ RUN pnpm --filter @tessera/server build
 
 EXPOSE 4000
 ENV NODE_ENV=production
+ENV DATABASE_PATH=/data/tessera.db
+RUN mkdir -p /data
 CMD ["node", "apps/server/dist/index.js"]

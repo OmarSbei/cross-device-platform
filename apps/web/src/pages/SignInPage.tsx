@@ -1,17 +1,22 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Button, Card, Field, Logo } from "@tessera/ui";
 import { AppShell } from "../components/AppShell";
 import { ApiError, useAuth } from "../lib/auth";
 
 export function SignInPage() {
-  const { signIn } = useAuth();
+  const { signIn, account, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  if (!authLoading && account) {
+    return <Navigate to="/" replace />;
+  }
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -19,10 +24,15 @@ export function SignInPage() {
     setBusy(true);
     try {
       await signIn({ email, password });
-      navigate("/account", { replace: true });
+      navigate("/", { replace: true });
     } catch (caught) {
       setError(
         caught instanceof ApiError ? caught.message : "Could not sign in.",
+      );
+      setHint(
+        caught instanceof ApiError && caught.code === "INVALID_CREDENTIALS"
+          ? "If you signed up before a server restart, your account may be gone. Try creating it again or use Forgot password."
+          : null,
       );
     } finally {
       setBusy(false);
@@ -84,6 +94,7 @@ export function SignInPage() {
                 {error}
               </p>
             ) : null}
+            {hint ? <p className="muted auth-hint">{hint}</p> : null}
 
             <p className="auth-inline-link">
               <Link to="/forgot-password">Forgot your password?</Link>
@@ -97,8 +108,7 @@ export function SignInPage() {
               New to Tessera? <Link to="/signup">Create an account</Link>
             </p>
             <p className="auth-fineprint">
-              No account? You can still{" "}
-              <Link to="/join">join a room as a guest</Link>.
+              An account is required to use Tessera.
             </p>
           </form>
         </Card>
