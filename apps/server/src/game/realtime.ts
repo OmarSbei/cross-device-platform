@@ -132,7 +132,7 @@ export class Realtime {
     };
     room.status = "playing";
     this.deps.rooms.touch(room);
-    void this.deps.accounts?.recordMetric("game_started");
+    void this.deps.accounts?.recordMetric("game_started").catch(() => {});
     this.broadcast(room);
   }
 
@@ -217,7 +217,7 @@ export class Realtime {
         room.status = "finished";
         this.deps.rooms.touch(room);
         this.recordResults(room, game, result.state);
-        void this.deps.accounts?.recordMetric("game_finished");
+        void this.deps.accounts?.recordMetric("game_finished").catch(() => {});
       }
       changed.push(room);
       this.broadcast(room);
@@ -241,7 +241,7 @@ export class Realtime {
       random: this.random,
     });
     for (const entry of results.ranking) {
-      void accounts.recordResult(entry.playerId, room.gameId, entry.score, this.now());
+      void accounts.recordResult(entry.playerId, room.gameId, entry.score, this.now()).catch(() => {});
     }
   }
 }

@@ -79,7 +79,7 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
     if (typeof body.name !== "string" || !names.has(body.name)) {
       return reply.code(400).send({ ok: false });
     }
-    void deps.accounts.recordMetric(body.name);
+    void deps.accounts.recordMetric(body.name).catch(() => {});
     return reply.code(202).send({ ok: true });
   });
 

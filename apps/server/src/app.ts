@@ -141,7 +141,9 @@ export async function buildServer(
     mailer,
     onAccountDeleted,
     onSessionsRevoked: disconnectAccount,
-    recordMetric: (name) => void accounts.recordMetric(name),
+    recordMetric: (name) => {
+      void accounts.recordMetric(name).catch(() => {});
+    },
   });
   registerAdminRoutes(app, {
     accounts,
@@ -170,11 +172,9 @@ export async function buildServer(
   sweepTimer.unref?.();
 
   const purgeTimer = setInterval(() => {
-    try {
-      accounts.purgeExpired(Date.now(), env.resultRetentionDays);
-    } catch (error) {
-      app.log.error(error, "data retention sweep failed");
-    }
+    void accounts
+      .purgeExpired(Date.now(), env.resultRetentionDays)
+      .catch((error) => app.log.error(error, "data retention sweep failed"));
   }, PURGE_INTERVAL_MS);
   purgeTimer.unref?.();
 
