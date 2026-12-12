@@ -62,6 +62,7 @@ export function JoinPage() {
                   )
                 }
                 placeholder="7KQ4PD"
+                autoFocus
                 inputMode="text"
                 autoComplete="off"
                 autoCapitalize="characters"
@@ -137,7 +138,7 @@ export function JoinPage() {
         <aside className="join-aside">
           <h2>Good to know</h2>
           <ul className="check-list">
-            <li>Guests can play right away. An account is optional.</li>
+            <li>Sign in once to join; your name and scores are saved.</li>
             <li>The shared screen shows the game. Your phone shows only your controls.</li>
             <li>If your phone sleeps, its score is kept when it reconnects.</li>
             <li>Rooms expire after two hours of inactivity.</li>
