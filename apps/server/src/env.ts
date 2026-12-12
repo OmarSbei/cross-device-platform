@@ -74,10 +74,12 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     port: parsePort(source.PORT, 4000),
     host: source.HOST?.trim() || "0.0.0.0",
     corsOrigins: parseOrigins(source.CORS_ORIGIN),
-    publicWebUrl: (source.PUBLIC_WEB_URL?.trim() || "http://localhost:5173").replace(
-      /\/$/,
-      "",
-    ),
+    publicWebUrl: (
+      source.PUBLIC_WEB_URL?.trim() ||
+      (source.NODE_ENV === "production"
+        ? "https://tessera-platform.netlify.app"
+        : "http://localhost:5173")
+    ).replace(/\/$/, ""),
     brandName: source.BRAND_NAME?.trim() || "Tessera",
     brandTagline: source.BRAND_TAGLINE?.trim() || "Every screen. One game.",
     roomTtlMs:

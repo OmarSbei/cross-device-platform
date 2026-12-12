@@ -27,8 +27,16 @@ export function AdminPage() {
       const response = await fetch(`${SERVER_URL}/api/admin/accounts`, {
         headers: { "x-admin-token": token },
       });
-      if (!response.ok) throw new Error("Unauthorized or server error");
-      const data = (await response.json()) as { accounts: AdminAccount[] };
+      let body: { message?: string } | null = null;
+      try {
+        body = await response.json();
+      } catch {
+        body = null;
+      }
+      if (!response.ok) {
+        throw new Error(body?.message ?? "Unauthorized or server error");
+      }
+      const data = body as { accounts: AdminAccount[] };
       setAccounts(data.accounts);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load accounts");

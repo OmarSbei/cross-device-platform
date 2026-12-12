@@ -17,6 +17,12 @@ function lanUrls(port: number): string[] {
 async function main(): Promise<void> {
   loadDotenv();
   const env = loadEnv();
+  if (!env.adminToken) {
+    console.warn("ADMIN_TOKEN is not set. The /admin page will return 503.");
+  }
+  if (env.publicWebUrl.includes("localhost")) {
+    console.warn("PUBLIC_WEB_URL points to localhost. Email links may not work outside this machine.");
+  }
   const server = await buildServer({ env });
 
   const shutdown = async (signal: string) => {
