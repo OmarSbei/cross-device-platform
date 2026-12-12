@@ -87,10 +87,11 @@ function DisplayRoom({ code, autoGame }: { code: string; autoGame: string | null
   const view = room.view;
   const gameId = view?.room.gameId;
   const rawDisplay = view?.game?.display;
-  const display =
-    gameId === "trivia-battle"
-      ? (rawDisplay as TriviaDisplayState | undefined)
-      : undefined;
+  const isTriviaLike =
+    !!gameId && gameId !== "quick-guess" && gameId !== "wolves-classic";
+  const display = isTriviaLike
+    ? (rawDisplay as TriviaDisplayState | undefined)
+    : undefined;
   const guessDisplay =
     gameId === "quick-guess"
       ? (rawDisplay as GuessDisplayState | undefined)

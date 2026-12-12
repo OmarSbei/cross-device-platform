@@ -87,6 +87,7 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   signOutEverywhere: () => Promise<void>;
   updateName: (name: string) => Promise<void>;
+  updateAvatar: (avatar: string) => Promise<void>;
   deleteAccount: (password: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   requestPasswordReset: (email: string) => Promise<string>;
@@ -195,6 +196,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccount(result.account);
   }, []);
 
+  const updateAvatar = useCallback(async (avatar: string) => {
+    const token = getToken();
+    if (!token) throw new ApiError("Sign in to continue", "UNAUTHORIZED", 401);
+    const result = await apiRequest<{ account: AccountProfile }>(
+      "/api/auth/avatar",
+      { method: "PATCH", token, body: { avatar } },
+    );
+    setAccount(result.account);
+  }, []);
+
   const changePassword = useCallback(
     async (currentPassword: string, newPassword: string) => {
       const token = getToken();
@@ -296,6 +307,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       signOutEverywhere,
       updateName,
+      updateAvatar,
       deleteAccount,
       changePassword,
       requestPasswordReset,
@@ -313,6 +325,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       signOutEverywhere,
       updateName,
+      updateAvatar,
       deleteAccount,
       changePassword,
       requestPasswordReset,

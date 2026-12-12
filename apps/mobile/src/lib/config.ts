@@ -21,3 +21,17 @@ function resolveServerUrl(): string {
 }
 
 export const SERVER_URL = resolveServerUrl();
+
+/**
+ * Base URL for web assets such as game cover images. Mobile cannot resolve
+ * relative paths, so relative catalog image paths are joined to this URL.
+ */
+function resolveWebUrl(): string {
+  const explicit = process.env.EXPO_PUBLIC_WEB_URL;
+  if (explicit && explicit.trim().length > 0) {
+    return explicit.trim().replace(/\/$/, "");
+  }
+  return "https://tessera-platform.netlify.app";
+}
+
+export const WEB_URL = resolveWebUrl();

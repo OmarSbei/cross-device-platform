@@ -10,6 +10,7 @@ import {
   Spinner,
 } from "@tessera/ui";
 import { AppShell } from "../components/AppShell";
+import { AVATARS } from "@tessera/contracts";
 import { ApiError, useAuth } from "../lib/auth";
 
 const GAME_NAMES: Record<string, string> = {
@@ -38,6 +39,7 @@ export function AccountPage() {
     account,
     loading,
     updateName,
+    updateAvatar,
     signOut,
     signOutEverywhere,
     deleteAccount,
@@ -334,6 +336,26 @@ export function AccountPage() {
                 </Button>
               </div>
             </form>
+            <div className="account-avatar-picker">
+              <span className="account-avatar-label">Avatar</span>
+              <div className="account-avatar-grid">
+                {AVATARS.map((avatar) => (
+                  <button
+                    key={avatar}
+                    type="button"
+                    className={
+                      account.avatar === avatar
+                        ? "account-avatar is-active"
+                        : "account-avatar"
+                    }
+                    onClick={() => void updateAvatar(avatar)}
+                    aria-label={`Choose ${avatar} avatar`}
+                  >
+                    {avatar.charAt(0).toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            </div>
             <p className="account-hint">
               Changing your name updates future games. Scores already saved stay
               on this account.

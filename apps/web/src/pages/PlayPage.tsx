@@ -102,10 +102,11 @@ function PlaySession({ code }: { code: string }) {
   const view = room.view;
   const gameId = view?.room.gameId;
   const rawController = view?.game?.controller;
-  const triviaController =
-    gameId === "trivia-battle"
-      ? (rawController as TriviaControllerState | undefined)
-      : undefined;
+  const isTriviaLike =
+    !!gameId && gameId !== "quick-guess" && gameId !== "wolves-classic";
+  const triviaController = isTriviaLike
+    ? (rawController as TriviaControllerState | undefined)
+    : undefined;
   const guessController =
     gameId === "quick-guess"
       ? (rawController as GuessControllerState | undefined)

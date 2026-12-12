@@ -25,6 +25,7 @@ export interface Env {
   errorWebhookUrl: string | null;
   /** Days a finished-game row is kept before the cleanup removes it. */
   resultRetentionDays: number;
+  adminToken: string | null;
   version: string;
 }
 
@@ -99,6 +100,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       Number(source.RESULT_RETENTION_DAYS) > 0
         ? Math.floor(Number(source.RESULT_RETENTION_DAYS))
         : 365,
+    adminToken: source.ADMIN_TOKEN?.trim() || null,
     version: "0.5.0",
   };
 }

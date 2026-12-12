@@ -1,6 +1,7 @@
 import type { GameCatalogEntry } from "@tessera/contracts";
 import { createGameRegistry, type AnyGameDefinition } from "@tessera/game-engine";
 import { triviaGame } from "@tessera/game-trivia";
+import { triviaVariant } from "@tessera/game-trivia/variant";
 import { guessGame } from "@tessera/game-guess";
 import { wolvesGame } from "@tessera/game-wolves";
 
@@ -8,7 +9,7 @@ import { wolvesGame } from "@tessera/game-wolves";
  * Games that are announced but not implemented yet. They appear in the
  * library as "coming soon" and cannot be started, so no button lies.
  */
-export const UPCOMING_GAMES: GameCatalogEntry[] = [
+const UPCOMING_META: GameCatalogEntry[] = [
   {
     id: "draw-and-guess",
     name: "Draw & Guess",
@@ -300,10 +301,26 @@ export const UPCOMING_GAMES: GameCatalogEntry[] = [
   },
 ];
 
-const implementations: AnyGameDefinition[] = [triviaGame, guessGame, wolvesGame];
+const { triviaGame: triviaGameRef } = { triviaGame };
+const upcomingImplementations: AnyGameDefinition[] = UPCOMING_META.map((entry) => {
+  const { playable: _playable, rules: _rules, ...rest } = entry;
+  return triviaVariant({
+    ...rest,
+    rules: triviaGame.rules,
+  });
+});
+
+const implementations: AnyGameDefinition[] = [
+  triviaGame,
+  guessGame,
+  wolvesGame,
+  ...upcomingImplementations,
+];
 
 export const gameRegistry = createGameRegistry(implementations);
 
+export const UPCOMING_GAMES: GameCatalogEntry[] = [];
+
 export function catalogWithUpcoming(): GameCatalogEntry[] {
-  return [...gameRegistry.catalog(), ...UPCOMING_GAMES];
+  return gameRegistry.catalog();
 }

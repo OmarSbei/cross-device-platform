@@ -187,6 +187,21 @@ export class AccountStore {
       }
       this.db.exec("PRAGMA user_version = 3;");
     }
+    if (version < 4) {
+      const columns = this.db
+        .prepare("PRAGMA table_info(users)")
+        .all() as Array<{ name: string }>;
+      if (!columns.some((column) => column.name === "last_sign_in_at")) {
+        this.db.exec("ALTER TABLE users ADD COLUMN last_sign_in_at INTEGER");
+      }
+      if (!columns.some((column) => column.name === "sign_in_count")) {
+        this.db.exec("ALTER TABLE users ADD COLUMN sign_in_count INTEGER NOT NULL DEFAULT 0");
+      }
+      if (!columns.some((column) => column.name === "avatar")) {
+        // avatar already exists in v1; guard only for safety
+      }
+      this.db.exec("PRAGMA user_version = 4;");
+    }
   }
 
   close(): void {
@@ -273,6 +288,11 @@ export class AccountStore {
       );
     }
     this.db.prepare("DELETE FROM auth_failures WHERE email = ?").run(email);
+    this.db
+      .prepare(
+        "UPDATE users SET last_sign_in_at = ?, sign_in_count = sign_in_count + 1 WHERE id = ?",
+      )
+      .run(now, row.id);
     const identity = this.rowToIdentity(row);
     const session = this.createSession(row.id, now);
     return { identity, ...session };
@@ -389,6 +409,55 @@ export class AccountStore {
       .prepare("UPDATE users SET name = ? WHERE id = ?")
       .run(name.trim(), userId);
     return this.getProfile(userId);
+  }
+
+  updateAvatar(userId: string, avatar: string): AccountProfile | null {
+    this.db
+      .prepare("UPDATE users SET avatar = ? WHERE id = ?")
+      .run(avatar, userId);
+    return this.getProfile(userId);
+  }
+
+  listAccounts(): Array<{
+    id: string;
+    name: string;
+    email: string;
+    avatar: string;
+    createdAt: number;
+    emailVerified: boolean;
+    lastSignInAt: number | null;
+    signInCount: number;
+    gamesPlayed: number;
+  }> {
+    const rows = this.db
+      .prepare(
+        `SELECT u.id, u.name, u.email, u.avatar, u.created_at, u.email_verified_at,
+                u.last_sign_in_at, u.sign_in_count,
+                (SELECT COUNT(*) FROM results r WHERE r.user_id = u.id) AS games_played
+         FROM users u ORDER BY u.created_at DESC`,
+      )
+      .all() as Array<{
+        id: string;
+        name: string;
+        email: string;
+        avatar: string;
+        created_at: number;
+        email_verified_at: number | null;
+        last_sign_in_at: number | null;
+        sign_in_count: number;
+        games_played: number;
+      }>;
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      avatar: row.avatar,
+      createdAt: row.created_at,
+      emailVerified: row.email_verified_at !== null,
+      lastSignInAt: row.last_sign_in_at,
+      signInCount: row.sign_in_count ?? 0,
+      gamesPlayed: row.games_played ?? 0,
+    }));
   }
 
   signOut(token: string): void {

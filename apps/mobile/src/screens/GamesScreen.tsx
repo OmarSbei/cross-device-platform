@@ -1,9 +1,10 @@
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { FlatList, Image, StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { GameCatalogEntry } from "@tessera/contracts";
 import { Btn, Card, ErrorNote, Loading, Pill, Screen, SectionLabel } from "../components/ui";
 import { useCatalog } from "../lib/useCatalog";
+import { WEB_URL } from "../lib/config";
 import type { RootStackParamList } from "../navigation";
 import { theme, typography } from "../theme";
 
@@ -59,6 +60,14 @@ function GameRow({
 }) {
   return (
     <Card style={[styles.card, game.playable ? null : styles.soonCard]}>
+      {game.image ? (
+        <Image
+          source={{ uri: `${WEB_URL}${game.image}` }}
+          style={styles.cover}
+          resizeMode="cover"
+          accessibilityLabel={`${game.name} cover`}
+        />
+      ) : null}
       <View style={[styles.accent, { backgroundColor: game.accent }]} />
       <View style={styles.rowHead}>
         <Pill
@@ -99,6 +108,7 @@ const styles = StyleSheet.create({
   title: { ...typography.title, color: theme.colors.text },
   body: { color: theme.colors.textMuted, ...typography.body },
   empty: { color: theme.colors.textFaint, textAlign: "center", padding: 30 },
+  cover: { width: "100%", height: 140, borderRadius: 12, marginBottom: 8 },
   card: { overflow: "hidden", paddingLeft: 24 },
   soonCard: { opacity: 0.75 },
   accent: {

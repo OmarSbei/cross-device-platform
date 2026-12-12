@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
+  AVATARS,
   TERMS_VERSION,
   changePasswordSchema,
   deleteAccountSchema,
@@ -230,6 +231,20 @@ export function registerAuthRoutes(
         .send(errorBody("NAME_NOT_ALLOWED", "Choose a different display name"));
     }
     const updated = accounts.updateName(profile.id, parsed.data.name);
+    return reply.send({ account: updated });
+  });
+
+  app.patch("/api/auth/avatar", async (request, reply) => {
+    const profile = requireAccount(request, reply);
+    if (!profile) return reply;
+    const body = request.body as { avatar?: unknown };
+    const avatar = typeof body?.avatar === "string" ? body.avatar : "";
+    if (!AVATARS.includes(avatar as (typeof AVATARS)[number])) {
+      return reply
+        .code(400)
+        .send(errorBody("INVALID_PAYLOAD", "Choose a valid avatar"));
+    }
+    const updated = accounts.updateAvatar(profile.id, avatar);
     return reply.send({ account: updated });
   });
 

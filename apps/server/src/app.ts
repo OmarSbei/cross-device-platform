@@ -14,6 +14,7 @@ import { registerSocketHandlers } from "./socket/handlers";
 import { registerRoutes } from "./http/routes";
 import { registerAuthRoutes } from "./http/authRoutes";
 import { registerRecommendationRoutes } from "./http/recommendationRoutes";
+import { registerAdminRoutes } from "./http/adminRoutes";
 import { applyHardening } from "./http/hardening";
 
 export interface BuildServerOptions {
@@ -136,6 +137,10 @@ export async function buildServer(
     onAccountDeleted,
     onSessionsRevoked: disconnectAccount,
     recordMetric: (name) => accounts.recordMetric(name),
+  });
+  registerAdminRoutes(app, {
+    accounts,
+    adminToken: env.adminToken,
   });
 
   const tickTimer = setInterval(() => {

@@ -127,10 +127,13 @@ function RoomSession({
   const code = view?.room.code ?? initialCode ?? "";
   const currentGameId = view?.room.gameId;
   const rawController = view?.game?.controller;
-  const controller =
-    currentGameId === "trivia-battle"
-      ? (rawController as TriviaControllerState | undefined)
-      : undefined;
+  const isTriviaLike =
+    !!currentGameId &&
+    currentGameId !== "quick-guess" &&
+    currentGameId !== "wolves-classic";
+  const controller = isTriviaLike
+    ? (rawController as TriviaControllerState | undefined)
+    : undefined;
   const guessController =
     currentGameId === "quick-guess"
       ? (rawController as GuessControllerState | undefined)
