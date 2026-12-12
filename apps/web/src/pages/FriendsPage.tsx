@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Avatar } from "@tessera/ui";
 import { useAuth } from "../lib/auth";
@@ -27,16 +27,6 @@ interface Message {
   readAt: number | null;
 }
 
-interface Notification {
-  id: number;
-  type: string;
-  title: string;
-  body: string | null;
-  data: Record<string, unknown> | null;
-  createdAt: number;
-  readAt: number | null;
-}
-
 interface SearchResult {
   id: string;
   name: string;
@@ -46,6 +36,7 @@ interface SearchResult {
 
 export function FriendsPage() {
   const { account } = useAuth();
+  const token = getToken();
   const [friends, setFriends] = useState<Friend[]>([]);
   const [pending, setPending] = useState<Pending>({ incoming: [], outgoing: [] });
   const [search, setSearch] = useState("");
@@ -54,13 +45,10 @@ export function FriendsPage() {
   const [activeFriend, setActiveFriend] = useState<Friend | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unread, setUnread] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [inviteStatus, setInviteStatus] = useState<string | null>(null);
-
-  const token = getToken();
+  const chatLogRef = useRef<HTMLDivElement>(null);
 
   const loadFriends = useCallback(async () => {
     if (!token) return;
@@ -82,25 +70,10 @@ export function FriendsPage() {
     }
   }, [token]);
 
-  const loadNotifications = useCallback(async () => {
-    if (!token) return;
-    try {
-      const r = await apiRequest<{ notifications: Notification[]; unread: number }>(
-        "/api/social/notifications",
-        { token },
-      );
-      setNotifications(r.notifications);
-      setUnread(r.unread);
-    } catch {
-      // ignore
-    }
-  }, [token]);
-
   useEffect(() => {
     void loadFriends();
     void loadRequests();
-    void loadNotifications();
-  }, [loadFriends, loadRequests, loadNotifications]);
+  }, [loadFriends, loadRequests]);
 
   useEffect(() => {
     const q = search.trim();
@@ -125,7 +98,7 @@ export function FriendsPage() {
           setSearching(false);
         }
       })();
-    }, 300);
+    }, 250);
     return () => clearTimeout(t);
   }, [search, token]);
 
@@ -143,13 +116,27 @@ export function FriendsPage() {
     [token],
   );
 
+  // Poll for new messages and merge instead of replacing (avoids lag and flicker).
   useEffect(() => {
     if (!activeFriend || !token) return;
+    const friendId = activeFriend.id;
     const timer = window.setInterval(() => {
       void (async () => {
         try {
-          const r = await apiRequest<{ messages: Message[] }>(`/api/social/messages/${activeFriend.id}`, { token });
-          setMessages(r.messages);
+          const r = await apiRequest<{ messages: Message[] }>(`/api/social/messages/${friendId}`, { token });
+          setMessages((prev) => {
+            const ids = new Set(prev.map((m) => m.id));
+            let changed = false;
+            const next = [...prev];
+            for (const m of r.messages) {
+              if (!ids.has(m.id)) {
+                next.push(m);
+                ids.add(m.id);
+                changed = true;
+              }
+            }
+            return changed ? next : prev;
+          });
         } catch {
           // ignore
         }
@@ -157,6 +144,14 @@ export function FriendsPage() {
     }, 3000);
     return () => window.clearInterval(timer);
   }, [activeFriend, token]);
+
+  // Auto-scroll to bottom when messages change.
+  useEffect(() => {
+    const el = chatLogRef.current;
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
+  }, [messages]);
 
   const friendIds = new Set(friends.map((f) => f.id));
   const pendingOutIds = new Set(pending.outgoing.map((r) => r.to.id));
@@ -186,7 +181,6 @@ export function FriendsPage() {
       await apiRequest("/api/social/friends/accept", { method: "POST", token, body: { friendId } });
       await loadFriends();
       await loadRequests();
-      await loadNotifications();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not accept");
     }
@@ -209,39 +203,33 @@ export function FriendsPage() {
 
   const sendMessage = async () => {
     if (!token || !activeFriend || !draft.trim()) return;
+    const text = draft.trim();
+    const tempId = -Date.now();
+    const optimistic: Message = {
+      id: tempId,
+      senderId: account?.id ?? "",
+      recipientId: activeFriend.id,
+      body: text,
+      createdAt: Date.now(),
+      readAt: null,
+    };
+    setMessages((prev) => [...prev, optimistic]);
+    setDraft("");
     setLoading(true);
     try {
       await apiRequest("/api/social/messages", {
         method: "POST",
         token,
-        body: { friendId: activeFriend.id, body: draft.trim() },
+        body: { friendId: activeFriend.id, body: text },
       });
-      setDraft("");
-      await loadMessages(activeFriend);
+      const r = await apiRequest<{ messages: Message[] }>(`/api/social/messages/${activeFriend.id}`, { token });
+      setMessages(r.messages);
     } catch (e) {
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      setDraft(text);
       setError(e instanceof Error ? e.message : "Could not send");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const markRead = async (id: number) => {
-    if (!token) return;
-    try {
-      await apiRequest("/api/social/notifications/read", { method: "POST", token, body: { id } });
-      await loadNotifications();
-    } catch {
-      // ignore
-    }
-  };
-
-  const markAllRead = async () => {
-    if (!token) return;
-    try {
-      await apiRequest("/api/social/notifications/read", { method: "POST", token, body: { all: true } });
-      await loadNotifications();
-    } catch {
-      // ignore
     }
   };
 
@@ -251,7 +239,6 @@ export function FriendsPage() {
     try {
       await apiRequest("/api/social/invite", { method: "POST", token, body: { friendId: friend.id } });
       setInviteStatus(`Invite sent to ${friend.name}.`);
-      await loadNotifications();
     } catch (e) {
       const url = `${window.location.origin}/join`;
       const text = `Hey ${friend.name}, join me on Tessera! Open ${url}`;
@@ -262,8 +249,12 @@ export function FriendsPage() {
           // user cancelled
         }
       } else {
-        await navigator.clipboard.writeText(text);
-        setInviteStatus("Invite copied to clipboard.");
+        try {
+          await navigator.clipboard.writeText(text);
+          setInviteStatus("Invite copied to clipboard.");
+        } catch {
+          setInviteStatus("Could not send invite.");
+        }
       }
       if (e instanceof Error) setError(null);
     }
@@ -287,43 +278,11 @@ export function FriendsPage() {
     <div className="page">
       <div className="container">
         <h1>Friends</h1>
-        <p className="lead">Add people, chat, and invite them to play.</p>
+        <p className="lead">Find people, add friends, chat, and invite them to play.</p>
         {error ? <p className="error-text">{error}</p> : null}
         {inviteStatus ? <p className="success-text">{inviteStatus}</p> : null}
 
         <div className="friends-grid">
-          <section className="card">
-            <h2>Notifications ({unread})</h2>
-            {notifications.length > 0 ? (
-              <button className="btn btn-ghost btn-sm" onClick={() => void markAllRead()}>
-                Mark all read
-              </button>
-            ) : null}
-            {notifications.length === 0 ? (
-              <p className="muted">No notifications yet.</p>
-            ) : (
-              <ul className="notif-list">
-                {notifications.map((n) => (
-                  <li key={n.id} className={n.readAt ? "notif read" : "notif"}>
-                    <strong>{n.title}</strong>
-                    {n.body ? <span>{n.body}</span> : null}
-                    {n.type === "play_invite" && n.data && typeof n.data.link === "string" ? (
-                      <Link to={n.data.link as string} className="btn btn-primary btn-sm">
-                        Join
-                      </Link>
-                    ) : null}
-                    {!n.readAt ? (
-                      <button className="btn btn-ghost btn-sm" onClick={() => void markRead(n.id)}>
-                        Mark read
-                      </button>
-                    ) : null}
-                    <time className="muted small">{new Date(n.createdAt).toLocaleString()}</time>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
           <section className="card">
             <h2>Find people</h2>
             <input
@@ -331,8 +290,9 @@ export function FriendsPage() {
               placeholder="Search by name or email"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search users"
             />
-            <p className="muted small">
+            <p className="muted small search-status">
               {search.trim().length < 2
                 ? "Type at least 2 characters to search."
                 : searching
@@ -345,9 +305,9 @@ export function FriendsPage() {
               {results.map((u) => {
                 const status = statusFor(u.id);
                 return (
-                  <li key={u.id}>
+                  <li key={u.id} className="user-row fade-in">
                     <Avatar id={u.avatar} name={u.name} size={32} />
-                    <div>
+                    <div className="user-info">
                       <strong>{u.name}</strong>
                       <span className="muted">{u.email}</span>
                     </div>
@@ -376,9 +336,9 @@ export function FriendsPage() {
             {pending.incoming.length === 0 ? <p className="muted">None.</p> : null}
             <ul className="user-list">
               {pending.incoming.map((r) => (
-                <li key={r.id}>
+                <li key={r.id} className="user-row fade-in">
                   <Avatar id={r.from.avatar} name={r.from.name} size={32} />
-                  <div>
+                  <div className="user-info">
                     <strong>{r.from.name}</strong>
                     <span className="muted">{r.from.email}</span>
                   </div>
@@ -395,9 +355,9 @@ export function FriendsPage() {
             {pending.outgoing.length === 0 ? <p className="muted">None.</p> : null}
             <ul className="user-list">
               {pending.outgoing.map((r) => (
-                <li key={r.id}>
+                <li key={r.id} className="user-row fade-in">
                   <Avatar id={r.to.avatar} name={r.to.name} size={32} />
-                  <div>
+                  <div className="user-info">
                     <strong>{r.to.name}</strong>
                     <span className="muted">Pending</span>
                   </div>
@@ -414,9 +374,9 @@ export function FriendsPage() {
             {friends.length === 0 ? <p className="muted">No friends yet. Search above to add people.</p> : null}
             <ul className="user-list">
               {friends.map((f) => (
-                <li key={f.id}>
+                <li key={f.id} className="user-row fade-in">
                   <Avatar id={f.avatar} name={f.name} size={32} />
-                  <div>
+                  <div className="user-info">
                     <strong>{f.name}</strong>
                     <span className="muted">{f.email}</span>
                   </div>
@@ -437,10 +397,13 @@ export function FriendsPage() {
           {activeFriend ? (
             <section className="card chat-card">
               <h2>Chat with {activeFriend.name}</h2>
-              <div className="chat-log">
+              <div className="chat-log" ref={chatLogRef}>
                 {messages.length === 0 ? <p className="muted">No messages yet. Say hi!</p> : null}
                 {messages.map((m) => (
-                  <div key={m.id} className={m.senderId === account.id ? "chat-msg me" : "chat-msg"}>
+                  <div
+                    key={m.id}
+                    className={`chat-msg ${m.senderId === account.id ? "me" : ""} ${m.id < 0 ? "pending" : "msg-enter"}`}
+                  >
                     <span>{m.body}</span>
                     <time>{new Date(m.createdAt).toLocaleTimeString()}</time>
                   </div>
@@ -452,11 +415,19 @@ export function FriendsPage() {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") void sendMessage();
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void sendMessage();
+                    }
                   }}
                   placeholder="Type a message"
+                  aria-label="Message"
                 />
-                <button className="btn btn-primary" disabled={loading || !draft.trim()} onClick={() => void sendMessage()}>
+                <button
+                  className="btn btn-primary"
+                  disabled={loading || !draft.trim()}
+                  onClick={() => void sendMessage()}
+                >
                   Send
                 </button>
               </div>

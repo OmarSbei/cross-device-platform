@@ -130,7 +130,7 @@ export function AppShell({
               </Link>
             )}
             {account ? (
-              <Link to="/friends" className="notif-bell" aria-label="Notifications">
+              <Link to="/notifications" className="notif-bell" aria-label="Notifications">
                 🔔
                 {unread > 0 ? <span className="badge">{unread}</span> : null}
               </Link>
@@ -180,7 +180,7 @@ export function AppShell({
               <Link to="/signin">Sign in</Link>
             )}
             {account ? (
-              <Link to="/friends" className="mobile-menu__notif">
+              <Link to="/notifications" className="mobile-menu__notif">
                 Notifications{unread > 0 ? ` (${unread})` : ""}
               </Link>
             ) : null}

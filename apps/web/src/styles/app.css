@@ -3768,6 +3768,90 @@ select {
 
 .chat-input .input { flex: 1; }
 
+/* Animations for friends and notifications */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes msg-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.fade-in {
+  animation: fade-in 0.25s ease-out both;
+}
+
+.msg-enter {
+  animation: msg-in 0.2s ease-out both;
+}
+
+.notif-enter {
+  animation: fade-in 0.25s ease-out both;
+}
+
+.user-row { transition: background 0.15s ease; }
+.user-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.user-info span { font-size: 12px; }
+
+.notif-page-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.notif-toolbar { margin: 8px 0 12px; }
+
+.notif-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.notif-text { font-size: 13px; opacity: 0.85; }
+
+.notif-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.empty-state {
+  padding: 24px 0;
+  text-align: center;
+}
+
+.chat-msg.pending { opacity: 0.6; font-style: italic; }
+
+.notif.unread {
+  border-color: var(--ts-accent, #6e5bff);
+  background: rgba(110, 91, 255, 0.06);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ff4d6d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.search-status { margin-top: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-in, .msg-enter, .notif-enter { animation: none; }
+}
+
 .input {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--ts-line-strong);

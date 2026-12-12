@@ -19,6 +19,7 @@ const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage").then((m
 const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage").then((m) => ({ default: m.VerifyEmailPage })));
 const SoloPage = lazy(() => import("./pages/SoloPage").then((m) => ({ default: m.SoloPage })));
 const FriendsPage = lazy(() => import("./pages/FriendsPage").then((m) => ({ default: m.FriendsPage })));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage").then((m) => ({ default: m.NotificationsPage })));
 const DownloadPage = lazy(() => import("./pages/DownloadPage").then((m) => ({ default: m.DownloadPage })));
 
 function PageMetrics() {
@@ -126,6 +127,14 @@ export function App() {
             element={
               <RequireAuth>
                 <FriendsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <RequireAuth>
+                <NotificationsPage />
               </RequireAuth>
             }
           />
