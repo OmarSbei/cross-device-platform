@@ -46,7 +46,7 @@ export function SignUpPage() {
     }
     setBusy(true);
     try {
-      await signUp({ name, email, password });
+      await signUp({ name: name.trim() || undefined, email, password });
       navigate("/", { replace: true });
     } catch (caught) {
       setError(
@@ -72,7 +72,7 @@ export function SignUpPage() {
           </div>
 
           <form className="auth-form" onSubmit={submit} noValidate>
-            <Field label="Display name" htmlFor="signup-name" hint="Shown to other players. 2–20 characters.">
+            <Field label="Display name (optional)" htmlFor="signup-name" hint="Shown to other players. Leave blank for a random name.">
               <input
                 id="signup-name"
                 className="ts-input"
@@ -81,7 +81,6 @@ export function SignUpPage() {
                 placeholder="Ada"
                 autoComplete="nickname"
                 maxLength={20}
-                required
                 autoFocus
               />
             </Field>

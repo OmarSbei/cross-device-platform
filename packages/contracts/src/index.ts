@@ -314,7 +314,7 @@ export const emailSchema = z
   .email("Enter a valid email address");
 
 export const signUpSchema = z.object({
-  name: displayNameSchema,
+  name: displayNameSchema.optional(),
   email: emailSchema,
   password: passwordSchema,
   acceptTerms: z.literal(true, {

@@ -122,14 +122,14 @@ export function registerAuthRoutes(
           ),
         );
     }
-    if (!moderateName(parsed.data.name).ok) {
+    if (parsed.data.name && !moderateName(parsed.data.name).ok) {
       return reply
         .code(400)
         .send(errorBody("NAME_NOT_ALLOWED", "Choose a different display name"));
     }
     try {
       const result = await accounts.signUp({
-        name: parsed.data.name,
+        name: (parsed.data.name && parsed.data.name.trim()) || `Player${Math.floor(1000 + Math.random() * 9000)}`,
         email: parsed.data.email,
         password: parsed.data.password,
         termsVersion: TERMS_VERSION,
