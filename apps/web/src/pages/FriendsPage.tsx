@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import type { Socket } from "socket.io-client";
 import { Avatar } from "@tessera/ui";
 import { useAuth } from "../lib/auth";
 import { getToken } from "../lib/identity";
 import { apiRequest } from "../lib/auth";
+import { createRealtimeSocket } from "../lib/socket";
+import { CLIENT_EVENTS, SERVER_EVENTS } from "@tessera/contracts";
 
 interface Friend {
   id: string;
@@ -49,6 +52,7 @@ export function FriendsPage() {
   const [loading, setLoading] = useState(false);
   const [inviteStatus, setInviteStatus] = useState<string | null>(null);
   const chatLogRef = useRef<HTMLDivElement>(null);
+  const socketRef = useRef<Socket | null>(null);
 
   const loadFriends = useCallback(async () => {
     if (!token) return;
@@ -116,7 +120,27 @@ export function FriendsPage() {
     [token],
   );
 
-  // Poll for new messages and merge instead of replacing (avoids lag and flicker).
+  // Realtime chat over WebSocket, with a slow REST poll as a fallback.
+  useEffect(() => {
+    if (!activeFriend || !token) return;
+    const socket = createRealtimeSocket("player");
+    socketRef.current = socket;
+    socket.on(SERVER_EVENTS.chatMessage, (msg: Message) => {
+      const involves =
+        (msg.senderId === activeFriend.id && msg.recipientId === account?.id) ||
+        (msg.senderId === account?.id && msg.recipientId === activeFriend.id);
+      if (!involves) return;
+      setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+    });
+    socket.connect();
+    return () => {
+      socket.removeAllListeners();
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [activeFriend, token, account?.id]);
+
+  // Fallback poll in case the socket drops.
   useEffect(() => {
     if (!activeFriend || !token) return;
     const friendId = activeFriend.id;
@@ -141,7 +165,7 @@ export function FriendsPage() {
           // ignore
         }
       })();
-    }, 3000);
+    }, 10000);
     return () => window.clearInterval(timer);
   }, [activeFriend, token]);
 
@@ -204,32 +228,57 @@ export function FriendsPage() {
   const sendMessage = async () => {
     if (!token || !activeFriend || !draft.trim()) return;
     const text = draft.trim();
-    const tempId = -Date.now();
-    const optimistic: Message = {
-      id: tempId,
-      senderId: account?.id ?? "",
-      recipientId: activeFriend.id,
-      body: text,
-      createdAt: Date.now(),
-      readAt: null,
-    };
-    setMessages((prev) => [...prev, optimistic]);
+    const socket = socketRef.current;
     setDraft("");
     setLoading(true);
-    try {
-      await apiRequest("/api/social/messages", {
-        method: "POST",
-        token,
-        body: { friendId: activeFriend.id, body: text },
-      });
-      const r = await apiRequest<{ messages: Message[] }>(`/api/social/messages/${activeFriend.id}`, { token });
-      setMessages(r.messages);
-    } catch (e) {
-      setMessages((prev) => prev.filter((m) => m.id !== tempId));
-      setDraft(text);
-      setError(e instanceof Error ? e.message : "Could not send");
-    } finally {
-      setLoading(false);
+    const sendViaRest = async () => {
+      const tempId = -Date.now();
+      const optimistic: Message = {
+        id: tempId,
+        senderId: account?.id ?? "",
+        recipientId: activeFriend.id,
+        body: text,
+        createdAt: Date.now(),
+        readAt: null,
+      };
+      setMessages((prev) => [...prev, optimistic]);
+      try {
+        await apiRequest("/api/social/messages", {
+          method: "POST",
+          token,
+          body: { friendId: activeFriend.id, body: text },
+        });
+        const r = await apiRequest<{ messages: Message[] }>(`/api/social/messages/${activeFriend.id}`, { token });
+        setMessages(r.messages);
+      } catch (e) {
+        setMessages((prev) => prev.filter((m) => m.id !== tempId));
+        setDraft(text);
+        setError(e instanceof Error ? e.message : "Could not send");
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (socket && socket.connected) {
+      socket.emit(
+        CLIENT_EVENTS.chatSend,
+        { friendId: activeFriend.id, body: text },
+        (response: { ok: boolean; data?: { message: Message }; code?: string; message?: string }) => {
+          setLoading(false);
+          if (response?.ok && response.data?.message) {
+            const m = response.data.message;
+            setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+          } else {
+            // Fall back to REST if the socket send fails.
+            void sendViaRest();
+          }
+        },
+      );
+      // Safety timeout in case the ack never arrives.
+      window.setTimeout(() => {
+        setLoading((current) => (current ? false : current));
+      }, 5000);
+    } else {
+      await sendViaRest();
     }
   };
 
@@ -397,7 +446,7 @@ export function FriendsPage() {
           {activeFriend ? (
             <section className="card chat-card">
               <h2>Chat with {activeFriend.name}</h2>
-              <div className="chat-log" ref={chatLogRef}>
+              <div className="chat-log" ref={chatLogRef} role="log" aria-live="polite" aria-label="Chat messages">
                 {messages.length === 0 ? <p className="muted">No messages yet. Say hi!</p> : null}
                 {messages.map((m) => (
                   <div

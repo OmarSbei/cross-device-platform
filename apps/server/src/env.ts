@@ -96,7 +96,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     tursoUrl: source.TURSO_DATABASE_URL?.trim() || null,
     tursoAuthToken: source.TURSO_AUTH_TOKEN?.trim() || null,
     resendApiKey: source.RESEND_API_KEY?.trim() || null,
-    emailFrom: source.EMAIL_FROM?.trim() || "Tessera <hello@tessera.play>",
+    emailFrom: source.EMAIL_FROM?.trim() || "Tessera <support.sbei@gmail.com>",
     smtpHost: source.SMTP_HOST?.trim() || null,
     smtpPort: parsePort(source.SMTP_PORT, 587),
     smtpUser: source.SMTP_USER?.trim() || null,

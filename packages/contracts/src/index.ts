@@ -196,6 +196,7 @@ export const CLIENT_EVENTS = {
   gameAnswer: "game:answer",
   gameAction: "game:action",
   gameRematch: "game:rematch",
+  chatSend: "chat:send",
 } as const;
 
 export const SERVER_EVENTS = {
@@ -203,6 +204,7 @@ export const SERVER_EVENTS = {
   toast: "toast",
   sessionReplaced: "session:replaced",
   roomClosed: "room:closed",
+  chatMessage: "chat:message",
 } as const;
 
 /* ------------------------------------------------------------------ */

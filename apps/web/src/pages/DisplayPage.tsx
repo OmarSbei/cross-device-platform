@@ -199,6 +199,20 @@ function DisplayRoom({ code, autoGame }: { code: string; autoGame: string | null
             >
               Share invite
             </button>
+            <button
+              type="button"
+              className="ts-btn ts-btn--ghost ts-btn--sm tv-share"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(code);
+                  setShareNote("Room code copied.");
+                } catch {
+                  setShareNote("Could not copy the code.");
+                }
+              }}
+            >
+              Copy code
+            </button>
             {shareNote ? <p className="tv-join-hint">{shareNote}</p> : null}
             <p className="tv-join-hint">
               {view.room.players.length} connected · up to {view.room.maxPlayers} players

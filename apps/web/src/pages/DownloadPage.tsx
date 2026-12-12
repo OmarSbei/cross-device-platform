@@ -27,7 +27,15 @@ export function DownloadPage() {
               experience.
             </p>
             <div className="download-actions">
-              <Link to="/" className="btn btn-primary">
+              <a
+                className="btn btn-primary"
+                href="https://github.com/OmarSbei/cross-device-platform/releases"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Download APK
+              </a>
+              <Link to="/" className="btn btn-secondary">
                 Use the web app
               </Link>
             </div>

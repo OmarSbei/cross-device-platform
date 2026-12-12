@@ -56,6 +56,8 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
   const { io, rooms, sessions, realtime } = deps;
   const rate = new Map<string, { windowStart: number; count: number }>();
   const removalTimers = new Map<string, NodeJS.Timeout>();
+  // Tracks which sockets belong to a signed-in account, for realtime chat.
+  const accountSockets = new Map<string, Set<string>>();
   // A room code is six random characters; this also stops a script that tries
   // many codes from one address.
   const joinLimiter = new AttemptLimiter(30, 60_000);
@@ -264,6 +266,13 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
           token: existing.token,
         };
       }
+    }
+
+    // Track this socket for the signed-in account so chat messages can be delivered.
+    if (socket.data.accountId) {
+      const set = accountSockets.get(socket.data.accountId) ?? new Set<string>();
+      set.add(socket.id);
+      accountSockets.set(socket.data.accountId, set);
     }
 
     if (restored) {
@@ -501,6 +510,76 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
         realtime.rematch(room);
         return ok({ rematch: true });
       });
+    });
+
+    socket.on(CLIENT_EVENTS.chatSend, async (payload: unknown, rawAck?: unknown) => {
+      const ack = ackOf(rawAck);
+      await respond(ack, async () => {
+        checkRate(socket);
+        const accountId =
+          typeof socket.data.accountId === "string" ? socket.data.accountId : null;
+        if (!accountId) {
+          return fail("UNAUTHORIZED", "Sign in to chat");
+        }
+        const body =
+          typeof (payload as { body?: unknown })?.body === "string"
+            ? (payload as { body: string }).body.trim()
+            : "";
+        const friendId =
+          typeof (payload as { friendId?: unknown })?.friendId === "string"
+            ? (payload as { friendId: string }).friendId
+            : "";
+        if (!friendId || body.length === 0) {
+          return fail("INVALID_PAYLOAD", "Enter a message");
+        }
+        if (body.length > 500) {
+          return fail("INVALID_PAYLOAD", "Message is too long");
+        }
+        const status = await deps.accounts.getFriendshipStatus(accountId, friendId);
+        if (status !== "accepted") {
+          return fail("INVALID_PAYLOAD", "You can only message friends");
+        }
+        const result = await deps.accounts.sendMessage(accountId, friendId, body);
+        const message = {
+          id: result.id,
+          senderId: accountId,
+          recipientId: friendId,
+          body,
+          createdAt: result.createdAt,
+          readAt: null,
+        };
+        // Deliver to the recipient's sockets.
+        const recipientSockets = accountSockets.get(friendId);
+        if (recipientSockets) {
+          for (const sid of recipientSockets) {
+            const s = io.sockets.sockets.get(sid);
+            if (s) s.emit(SERVER_EVENTS.chatMessage, message);
+          }
+        }
+        // Deliver to the sender's other sockets (not this one).
+        const senderSockets = accountSockets.get(accountId);
+        if (senderSockets) {
+          for (const sid of senderSockets) {
+            if (sid === socket.id) continue;
+            const s = io.sockets.sockets.get(sid);
+            if (s) s.emit(SERVER_EVENTS.chatMessage, message);
+          }
+        }
+        return ok({ message });
+      });
+    });
+
+    // Remove this socket from account tracking on disconnect.
+    socket.on("disconnect", () => {
+      const accountId =
+        typeof socket.data.accountId === "string" ? socket.data.accountId : null;
+      if (accountId) {
+        const set = accountSockets.get(accountId);
+        if (set) {
+          set.delete(socket.id);
+          if (set.size === 0) accountSockets.delete(accountId);
+        }
+      }
     });
 
     socket.on("disconnect", () => {
