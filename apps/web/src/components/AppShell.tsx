@@ -1,5 +1,8 @@
-import type { ReactNode } from "react";
+import type { ReactNode, FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { getToken } from "../lib/identity";
+import { SERVER_URL } from "../lib/serverUrl";
 import { Avatar, Logo } from "@tessera/ui";
 import { useAuth } from "../lib/auth";
 import { SiteCredit } from "./SiteCredit";
@@ -13,6 +16,53 @@ export function AppShell({
 }) {
   const location = useLocation();
   const { account, loading } = useAuth();
+  const [unread, setUnread] = useState(0);
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterStatus, setNewsletterStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!account) {
+      setUnread(0);
+      return;
+    }
+    const token = getToken();
+    if (!token) return;
+    let active = true;
+    const load = async () => {
+      try {
+        const response = await fetch(`${SERVER_URL}/api/social/notifications`, {
+          headers: { authorization: `Bearer ${token}` },
+        });
+        if (!response.ok) return;
+        const data = (await response.json()) as { unread: number };
+        if (active) setUnread(data.unread);
+      } catch {
+        // ignore
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => void load(), 30000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [account]);
+
+  const subscribe = async (event: FormEvent) => {
+    event.preventDefault();
+    try {
+      const response = await fetch(`${SERVER_URL}/api/newsletter/subscribe`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: newsletterEmail }),
+      });
+      const data = (await response.json()) as { message?: string };
+      setNewsletterStatus(data.message ?? "Subscribed.");
+      setNewsletterEmail("");
+    } catch {
+      setNewsletterStatus("Could not subscribe. Try again.");
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -29,6 +79,8 @@ export function AppShell({
               Games
             </Link>
             <Link to="/join">Join a room</Link>
+            <Link to="/friends">Friends</Link>
+            <Link to="/download">Get app</Link>
             {!loading && account ? (
               <Link
                 to="/account"
@@ -49,6 +101,12 @@ export function AppShell({
                 Sign in
               </Link>
             )}
+            {account ? (
+              <Link to="/friends" className="notif-bell" aria-label="Notifications">
+                🔔
+                {unread > 0 ? <span className="badge">{unread}</span> : null}
+              </Link>
+            ) : null}
             <Link to="/display" className="site-nav-cta">
               Host
             </Link>
@@ -72,6 +130,20 @@ export function AppShell({
               Report a problem
             </a>
           </nav>
+          <form className="newsletter" onSubmit={subscribe}>
+            <input
+              className="input"
+              type="email"
+              placeholder="Subscribe to our email"
+              value={newsletterEmail}
+              onChange={(e) => setNewsletterEmail(e.target.value)}
+              required
+            />
+            <button className="ts-btn ts-btn--primary ts-btn--sm" type="submit">
+              Subscribe
+            </button>
+            {newsletterStatus ? <span className="muted small">{newsletterStatus}</span> : null}
+          </form>
           <SiteCredit />
         </div>
       </footer>

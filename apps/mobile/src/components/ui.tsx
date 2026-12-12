@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Linking,
@@ -140,6 +141,8 @@ export function Pill({
   );
 }
 
+import { Image } from "react-native";
+
 export function Avatar({
   id,
   name,
@@ -150,20 +153,31 @@ export function Avatar({
   size?: number;
 }) {
   const initial = name.trim().charAt(0).toUpperCase() || "?";
+  const [failed, setFailed] = useState(false);
+  const src = `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(id)}&size=${size}`;
+  if (failed) {
+    return (
+      <View
+        style={[
+          styles.avatar,
+          {
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: avatarColor(id),
+          },
+        ]}
+      >
+        <Text style={[styles.avatarText, { fontSize: size * 0.42 }]}>{initial}</Text>
+      </View>
+    );
+  }
   return (
-    <View
-      style={[
-        styles.avatar,
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: avatarColor(id),
-        },
-      ]}
-    >
-      <Text style={[styles.avatarText, { fontSize: size * 0.42 }]}>{initial}</Text>
-    </View>
+    <Image
+      source={{ uri: src }}
+      onError={() => setFailed(true)}
+      style={{ width: size, height: size, borderRadius: size / 2 }}
+    />
   );
 }
 
@@ -228,7 +242,7 @@ const pillLabelTones = StyleSheet.create({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.colors.ink },
   fill: { flex: 1 },
-  scrollContent: { padding: 20, paddingBottom: 48, gap: 16 },
+  scrollContent: { padding: 20, paddingBottom: 96, gap: 16 },
   btn: {
     minHeight: 50,
     borderRadius: theme.radius.pill,

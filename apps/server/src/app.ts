@@ -14,6 +14,7 @@ import { registerSocketHandlers } from "./socket/handlers";
 import { registerRoutes } from "./http/routes";
 import { registerAuthRoutes } from "./http/authRoutes";
 import { registerRecommendationRoutes } from "./http/recommendationRoutes";
+import { registerSocialRoutes } from "./http/socialRoutes";
 import { registerAdminRoutes } from "./http/adminRoutes";
 import { applyHardening } from "./http/hardening";
 
@@ -142,6 +143,7 @@ export async function buildServer(
     accounts,
     adminToken: env.adminToken,
   });
+  registerSocialRoutes(app, { accounts });
 
   const tickTimer = setInterval(() => {
     try {

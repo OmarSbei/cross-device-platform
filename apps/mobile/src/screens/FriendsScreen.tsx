@@ -18,8 +18,8 @@ export function FriendsScreen() {
       <SectionLabel>Friends</SectionLabel>
       <Text style={styles.title}>Play with the people around you</Text>
       <Text style={styles.body}>
-        Friends lists, invites and party history are on the roadmap. They are not
-        built yet, so nothing here is simulated.
+        Friends, invites, chat and notifications are available on the web app.
+        Sign in there to add friends and invite them to play.
       </Text>
 
       <Card>
@@ -34,11 +34,10 @@ export function FriendsScreen() {
 
       <Card>
         <Pill label="Coming next" tone="neutral" />
-        <Text style={styles.cardTitle}>Persistent profiles and invites</Text>
+        <Text style={styles.cardTitle}>Open the web app</Text>
         <Text style={styles.cardBody}>
-          Accounts, saved friends, and direct invitations will arrive with the
-          persistence milestone. The room system already supports reconnects and
-          stable guest identities, which is the hard part.
+          Create an account on the website to use friends, chat and in-app
+          notifications. Room codes still work for guest play on this phone.
         </Text>
       </Card>
     </Screen>

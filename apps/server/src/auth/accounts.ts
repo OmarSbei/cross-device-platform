@@ -175,6 +175,41 @@ export class AccountStore {
         count INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (name, day)
       );
+      CREATE TABLE IF NOT EXISTS friendships (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        friend_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        status TEXT NOT NULL CHECK (status IN ('pending','accepted','blocked')),
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        UNIQUE (user_id, friend_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_friendships_user ON friendships(user_id, status);
+      CREATE INDEX IF NOT EXISTS idx_friendships_friend ON friendships(friend_id, status);
+      CREATE TABLE IF NOT EXISTS friend_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        recipient_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        body TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        read_at INTEGER
+      );
+      CREATE INDEX IF NOT EXISTS idx_friend_messages_pair ON friend_messages(sender_id, recipient_id, created_at);
+      CREATE TABLE IF NOT EXISTS notifications (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        type TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT,
+        data TEXT,
+        created_at INTEGER NOT NULL,
+        read_at INTEGER
+      );
+      CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
+      CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+        email TEXT PRIMARY KEY,
+        created_at INTEGER NOT NULL
+      );
     `);
 
     // Databases created before email verification lack the column.
@@ -202,6 +237,388 @@ export class AccountStore {
       }
       this.db.exec("PRAGMA user_version = 4;");
     }
+    if (version < 5) {
+      // Create social tables on databases that predate them.
+      this.db.exec(`
+        CREATE TABLE IF NOT EXISTS friendships (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          friend_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          status TEXT NOT NULL CHECK (status IN ('pending','accepted','blocked')),
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE (user_id, friend_id)
+        );
+        CREATE TABLE IF NOT EXISTS friend_messages (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          recipient_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          body TEXT NOT NULL,
+          created_at INTEGER NOT NULL,
+          read_at INTEGER
+        );
+        CREATE TABLE IF NOT EXISTS notifications (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          type TEXT NOT NULL,
+          title TEXT NOT NULL,
+          body TEXT,
+          data TEXT,
+          created_at INTEGER NOT NULL,
+          read_at INTEGER
+        );
+        CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+          email TEXT PRIMARY KEY,
+          created_at INTEGER NOT NULL
+        );
+      `);
+      this.db.exec("PRAGMA user_version = 5;");
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Social: friends, messages, notifications, newsletter                 */
+  /* ------------------------------------------------------------------ */
+
+  listUsersForSearch(query: string, excludeUserId: string, limit = 20): Array<{
+    id: string;
+    name: string;
+    email: string;
+    avatar: string;
+  }> {
+    const like = `%${query.trim().toLowerCase()}%`;
+    const rows = this.db
+      .prepare(
+        `SELECT id, name, email, avatar FROM users
+         WHERE id != ? AND (LOWER(name) LIKE ? OR LOWER(email) LIKE ?)
+         ORDER BY name ASC LIMIT ?`,
+      )
+      .all(excludeUserId, like, like, limit) as Array<{
+        id: string;
+        name: string;
+        email: string;
+        avatar: string;
+      }>;
+    return rows;
+  }
+
+  getFriendshipStatus(
+    userId: string,
+    friendId: string,
+  ): "none" | "pending_out" | "pending_in" | "accepted" | "blocked" {
+    const row = this.db
+      .prepare(
+        "SELECT user_id, friend_id, status FROM friendships WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)",
+      )
+      .get(userId, friendId, friendId, userId) as
+      | { user_id: string; friend_id: string; status: string }
+      | undefined;
+    if (!row) return "none";
+    if (row.status === "accepted") return "accepted";
+    if (row.status === "blocked") return "blocked";
+    return row.user_id === userId ? "pending_out" : "pending_in";
+  }
+
+  requestFriend(
+    userId: string,
+    friendId: string,
+    now = Date.now(),
+  ): { ok: boolean; status: string; reason?: string } {
+    if (userId === friendId) return { ok: false, status: "none", reason: "self" };
+    if (!this.hasAccount(friendId)) return { ok: false, status: "none", reason: "not_found" };
+    const status = this.getFriendshipStatus(userId, friendId);
+    if (status === "accepted") return { ok: true, status: "accepted" };
+    if (status === "pending_out") return { ok: true, status: "pending_out" };
+    if (status === "pending_in") {
+      this.acceptFriend(userId, friendId, now);
+      return { ok: true, status: "accepted" };
+    }
+    if (status === "blocked") return { ok: false, status: "blocked", reason: "blocked" };
+    this.db
+      .prepare(
+        "INSERT INTO friendships (user_id, friend_id, status, created_at, updated_at) VALUES (?, ?, 'pending', ?, ?)",
+      )
+      .run(userId, friendId, now, now);
+    const requester = this.getIdentityById(userId);
+    this.createNotification(
+      friendId,
+      "friend_request",
+      "New friend request",
+      `${requester?.name ?? "Someone"} wants to be your friend.`,
+      { fromUserId: userId },
+      now,
+    );
+    return { ok: true, status: "pending_out" };
+  }
+
+  acceptFriend(userId: string, friendId: string, now = Date.now()): boolean {
+    const row = this.db
+      .prepare(
+        "SELECT id FROM friendships WHERE user_id = ? AND friend_id = ? AND status = 'pending'",
+      )
+      .get(friendId, userId) as { id: number } | undefined;
+    if (!row) return false;
+    this.db
+      .prepare(
+        "UPDATE friendships SET status = 'accepted', updated_at = ? WHERE id = ?",
+      )
+      .run(now, row.id);
+    const accepter = this.getIdentityById(userId);
+    this.createNotification(
+      friendId,
+      "friend_accepted",
+      "Friend request accepted",
+      `${accepter?.name ?? "Someone"} accepted your friend request.`,
+      { fromUserId: userId },
+      now,
+    );
+    return true;
+  }
+
+  removeFriend(userId: string, friendId: string): boolean {
+    const result = this.db
+      .prepare(
+        "DELETE FROM friendships WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)",
+      )
+      .run(userId, friendId, friendId, userId);
+    return Number(result.changes) > 0;
+  }
+
+  listFriends(userId: string): Array<{
+    id: string;
+    name: string;
+    email: string;
+    avatar: string;
+    since: number;
+  }> {
+    const rows = this.db
+      .prepare(
+        `SELECT f.updated_at AS since,
+                u.id, u.name, u.email, u.avatar
+         FROM friendships f
+         JOIN users u ON u.id = CASE WHEN f.user_id = ? THEN f.friend_id ELSE f.user_id END
+         WHERE f.status = 'accepted' AND (f.user_id = ? OR f.friend_id = ?)
+         ORDER BY u.name ASC`,
+      )
+      .all(userId, userId, userId) as Array<{
+        since: number;
+        id: string;
+        name: string;
+        email: string;
+        avatar: string;
+      }>;
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      avatar: row.avatar,
+      since: row.since,
+    }));
+  }
+
+  listPendingRequests(userId: string): {
+    incoming: Array<{ id: number; from: { id: string; name: string; email: string; avatar: string }; createdAt: number }>;
+    outgoing: Array<{ id: number; to: { id: string; name: string; email: string; avatar: string }; createdAt: number }>;
+  } {
+    const incomingRows = this.db
+      .prepare(
+        `SELECT f.id, f.created_at, u.id AS uid, u.name, u.email, u.avatar
+         FROM friendships f JOIN users u ON u.id = f.user_id
+         WHERE f.friend_id = ? AND f.status = 'pending' ORDER BY f.created_at DESC`,
+      )
+      .all(userId) as Array<{
+        id: number;
+        created_at: number;
+        uid: string;
+        name: string;
+        email: string;
+        avatar: string;
+      }>;
+    const outgoingRows = this.db
+      .prepare(
+        `SELECT f.id, f.created_at, u.id AS uid, u.name, u.email, u.avatar
+         FROM friendships f JOIN users u ON u.id = f.friend_id
+         WHERE f.user_id = ? AND f.status = 'pending' ORDER BY f.created_at DESC`,
+      )
+      .all(userId) as Array<{
+        id: number;
+        created_at: number;
+        uid: string;
+        name: string;
+        email: string;
+        avatar: string;
+      }>;
+    return {
+      incoming: incomingRows.map((row) => ({
+        id: row.id,
+        from: { id: row.uid, name: row.name, email: row.email, avatar: row.avatar },
+        createdAt: row.created_at,
+      })),
+      outgoing: outgoingRows.map((row) => ({
+        id: row.id,
+        to: { id: row.uid, name: row.name, email: row.email, avatar: row.avatar },
+        createdAt: row.created_at,
+      })),
+    };
+  }
+
+  sendMessage(
+    senderId: string,
+    recipientId: string,
+    body: string,
+    now = Date.now(),
+  ): { id: number; createdAt: number } {
+    const result = this.db
+      .prepare(
+        "INSERT INTO friend_messages (sender_id, recipient_id, body, created_at) VALUES (?, ?, ?, ?)",
+      )
+      .run(senderId, recipientId, body.trim(), now);
+    const sender = this.getIdentityById(senderId);
+    this.createNotification(
+      recipientId,
+      "message",
+      "New message",
+      `${sender?.name ?? "Someone"}: ${body.trim().slice(0, 80)}`,
+      { fromUserId: senderId },
+      now,
+    );
+    return { id: Number(result.lastInsertRowid), createdAt: now };
+  }
+
+  listMessages(
+    userId: string,
+    friendId: string,
+    limit = 100,
+  ): Array<{
+    id: number;
+    senderId: string;
+    recipientId: string;
+    body: string;
+    createdAt: number;
+    readAt: number | null;
+  }> {
+    const rows = this.db
+      .prepare(
+        `SELECT id, sender_id, recipient_id, body, created_at, read_at
+         FROM friend_messages
+         WHERE (sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?)
+         ORDER BY created_at ASC LIMIT ?`,
+      )
+      .all(userId, friendId, friendId, userId, limit) as Array<{
+        id: number;
+        sender_id: string;
+        recipient_id: string;
+        body: string;
+        created_at: number;
+        read_at: number | null;
+      }>;
+    // mark as read
+    this.db
+      .prepare(
+        "UPDATE friend_messages SET read_at = COALESCE(read_at, ?) WHERE recipient_id = ? AND sender_id = ? AND read_at IS NULL",
+      )
+      .run(Date.now(), userId, friendId);
+    return rows.map((row) => ({
+      id: row.id,
+      senderId: row.sender_id,
+      recipientId: row.recipient_id,
+      body: row.body,
+      createdAt: row.created_at,
+      readAt: row.read_at,
+    }));
+  }
+
+  createNotification(
+    userId: string,
+    type: string,
+    title: string,
+    body: string | null,
+    data: Record<string, unknown> | null = null,
+    now = Date.now(),
+  ): number {
+    const result = this.db
+      .prepare(
+        "INSERT INTO notifications (user_id, type, title, body, data, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        userId,
+        type,
+        title,
+        body,
+        data ? JSON.stringify(data) : null,
+        now,
+      );
+    return Number(result.lastInsertRowid);
+  }
+
+  listNotifications(
+    userId: string,
+    limit = 50,
+  ): Array<{
+    id: number;
+    type: string;
+    title: string;
+    body: string | null;
+    data: Record<string, unknown> | null;
+    createdAt: number;
+    readAt: number | null;
+  }> {
+    const rows = this.db
+      .prepare(
+        "SELECT id, type, title, body, data, created_at, read_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
+      )
+      .all(userId, limit) as Array<{
+        id: number;
+        type: string;
+        title: string;
+        body: string | null;
+        data: string | null;
+        created_at: number;
+        read_at: number | null;
+      }>;
+    return rows.map((row) => ({
+      id: row.id,
+      type: row.type,
+      title: row.title,
+      body: row.body,
+      data: row.data ? (JSON.parse(row.data) as Record<string, unknown>) : null,
+      createdAt: row.created_at,
+      readAt: row.read_at,
+    }));
+  }
+
+  markNotificationRead(userId: string, notificationId: number, now = Date.now()): boolean {
+    const result = this.db
+      .prepare(
+        "UPDATE notifications SET read_at = ? WHERE id = ? AND user_id = ? AND read_at IS NULL",
+      )
+      .run(now, notificationId, userId);
+    return Number(result.changes) > 0;
+  }
+
+  markAllNotificationsRead(userId: string, now = Date.now()): number {
+    const result = this.db
+      .prepare(
+        "UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL",
+      )
+      .run(now, userId);
+    return Number(result.changes);
+  }
+
+  unreadNotificationCount(userId: string): number {
+    const row = this.db
+      .prepare("SELECT COUNT(*) AS count FROM notifications WHERE user_id = ? AND read_at IS NULL")
+      .get(userId) as { count: number };
+    return row.count ?? 0;
+  }
+
+  subscribeNewsletter(email: string, now = Date.now()): boolean {
+    const result = this.db
+      .prepare(
+        "INSERT OR IGNORE INTO newsletter_subscribers (email, created_at) VALUES (?, ?)",
+      )
+      .run(email.trim().toLowerCase(), now);
+    return Number(result.changes) > 0;
   }
 
   close(): void {

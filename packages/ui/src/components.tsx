@@ -114,6 +114,8 @@ export function Badge({
 /* Avatar                                                              */
 /* ------------------------------------------------------------------ */
 
+import { useState } from "react";
+
 export function Avatar({
   id,
   name,
@@ -126,18 +128,32 @@ export function Avatar({
   ring?: boolean;
 }) {
   const initial = name.trim().charAt(0).toUpperCase() || "?";
+  const [failed, setFailed] = useState(false);
+  const src = `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(id)}&size=${size}`;
   return (
     <span
       className={`ts-avatar${ring ? " ts-avatar--ring" : ""}`}
       style={{
         width: size,
         height: size,
-        background: avatarGradient(id),
+        background: failed ? avatarGradient(id) : "#1a1f33",
         fontSize: Math.round(size * 0.4),
+        overflow: "hidden",
       }}
       aria-hidden="true"
     >
-      {initial}
+      {failed ? (
+        initial
+      ) : (
+        <img
+          src={src}
+          alt=""
+          width={size}
+          height={size}
+          onError={() => setFailed(true)}
+          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+        />
+      )}
     </span>
   );
 }

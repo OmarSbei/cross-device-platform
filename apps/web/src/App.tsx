@@ -15,6 +15,8 @@ import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { VerifyEmailPage } from "./pages/VerifyEmailPage";
 import { SoloPage } from "./pages/SoloPage";
+import { FriendsPage } from "./pages/FriendsPage";
+import { DownloadPage } from "./pages/DownloadPage";
 import { sendMetric } from "./lib/metrics";
 
 function PageMetrics() {
@@ -45,6 +47,8 @@ export function App() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/account" element={<AccountPage />} />
+        <Route path="/friends" element={<FriendsPage />} />
+        <Route path="/download" element={<DownloadPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/terms" element={<LegalPage kind="terms" />} />
         <Route path="/privacy" element={<LegalPage kind="privacy" />} />
