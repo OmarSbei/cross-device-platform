@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^10.0.2",
+    "@libsql/client": "^0.18.0",
     "@tessera/contracts": "workspace:*",
     "@tessera/game-engine": "workspace:*",
     "@tessera/game-guess": "workspace:*",

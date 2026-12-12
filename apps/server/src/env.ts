@@ -10,8 +10,12 @@ export interface Env {
   brandName: string;
   brandTagline: string;
   roomTtlMs: number;
-  /** SQLite file for accounts, sessions and game results. */
+  /** SQLite file for accounts, sessions and game results (local fallback). */
   databasePath: string;
+  /** Turso/libsql database URL. When set, used instead of the local file. */
+  tursoUrl: string | null;
+  /** Turso auth token. */
+  tursoAuthToken: string | null;
   /** Resend API key. Without it, auth emails print to the server log. */
   resendApiKey: string | null;
   emailFrom: string;
@@ -89,6 +93,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     databasePath: resolve(
       source.DATABASE_PATH?.trim() || "data/tessera.db",
     ),
+    tursoUrl: source.TURSO_DATABASE_URL?.trim() || null,
+    tursoAuthToken: source.TURSO_AUTH_TOKEN?.trim() || null,
     resendApiKey: source.RESEND_API_KEY?.trim() || null,
     emailFrom: source.EMAIL_FROM?.trim() || "Tessera <hello@tessera.play>",
     smtpHost: source.SMTP_HOST?.trim() || null,

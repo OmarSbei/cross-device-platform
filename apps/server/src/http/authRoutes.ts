@@ -41,13 +41,13 @@ function bearer(request: FastifyRequest): string | null {
   return match?.[1] ?? null;
 }
 
-function authPayload(
+async function authPayload(
   accounts: AccountStore,
   identityId: string,
   token: string,
   expiresAt: number,
-): AuthResponse {
-  const account = accounts.getProfile(identityId);
+): Promise<AuthResponse> {
+  const account = await accounts.getProfile(identityId);
   if (!account) throw new Error("Account missing after authentication");
   return { token, expiresAt, account };
 }
@@ -77,12 +77,12 @@ export function registerAuthRoutes(
     return true;
   }
 
-  function requireAccount(
+  async function requireAccount(
     request: FastifyRequest,
     reply: FastifyReply,
-  ): AccountProfile | null {
+  ): Promise<AccountProfile | null> {
     const token = bearer(request);
-    const profile = token ? accounts.getProfileByToken(token) : null;
+    const profile = token ? await accounts.getProfileByToken(token) : null;
     if (!profile) {
       void reply.code(401).send(errorBody("UNAUTHORIZED", "Sign in to continue"));
       return null;
@@ -90,9 +90,9 @@ export function registerAuthRoutes(
     return profile;
   }
 
-  function sendVerification(profile: AccountProfile): void {
+  async function sendVerification(profile: AccountProfile): Promise<void> {
     try {
-      const token = accounts.createEmailToken(profile.id, "verify");
+      const token = await accounts.createEmailToken(profile.id, "verify");
       void mailer
         .send(
           {
@@ -135,13 +135,13 @@ export function registerAuthRoutes(
         termsVersion: TERMS_VERSION,
       });
       limiter.clear(request.ip);
-      const profile = accounts.getProfile(result.identity.id);
-      if (profile) sendVerification(profile);
+      const profile = await accounts.getProfile(result.identity.id);
+      if (profile) void sendVerification(profile);
       deps.recordMetric?.("signup");
       return reply
         .code(201)
         .send(
-          authPayload(
+          await authPayload(
             accounts,
             result.identity.id,
             result.token,
@@ -175,7 +175,7 @@ export function registerAuthRoutes(
       limiter.clear(request.ip);
       deps.recordMetric?.("signin");
       return reply.send(
-        authPayload(accounts, result.identity.id, result.token, result.expiresAt),
+        await authPayload(accounts, result.identity.id, result.token, result.expiresAt),
       );
     } catch (error) {
       if (error instanceof AccountError && error.code === "ACCOUNT_LOCKED") {
@@ -193,26 +193,26 @@ export function registerAuthRoutes(
 
   app.post("/api/auth/signout", async (request, reply) => {
     const token = bearer(request);
-    if (token) accounts.signOut(token);
+    if (token) await accounts.signOut(token);
     return reply.send({ ok: true });
   });
 
   app.post("/api/auth/signout-all", async (request, reply) => {
-    const profile = requireAccount(request, reply);
+    const profile = await requireAccount(request, reply);
     if (!profile) return reply;
-    accounts.revokeAllSessions(profile.id);
+    await accounts.revokeAllSessions(profile.id);
     deps.onSessionsRevoked(profile.id);
     return reply.send({ ok: true });
   });
 
   app.get("/api/auth/me", async (request, reply) => {
-    const profile = requireAccount(request, reply);
+    const profile = await requireAccount(request, reply);
     if (!profile) return reply;
     return reply.send({ account: profile });
   });
 
   app.patch("/api/auth/profile", async (request, reply) => {
-    const profile = requireAccount(request, reply);
+    const profile = await requireAccount(request, reply);
     if (!profile) return reply;
     const parsed = updateProfileSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -230,12 +230,12 @@ export function registerAuthRoutes(
         .code(400)
         .send(errorBody("NAME_NOT_ALLOWED", "Choose a different display name"));
     }
-    const updated = accounts.updateName(profile.id, parsed.data.name);
+    const updated = await accounts.updateName(profile.id, parsed.data.name);
     return reply.send({ account: updated });
   });
 
   app.patch("/api/auth/avatar", async (request, reply) => {
-    const profile = requireAccount(request, reply);
+    const profile = await requireAccount(request, reply);
     if (!profile) return reply;
     const body = request.body as { avatar?: unknown };
     const avatar = typeof body?.avatar === "string" ? body.avatar : "";
@@ -244,12 +244,12 @@ export function registerAuthRoutes(
         .code(400)
         .send(errorBody("INVALID_PAYLOAD", "Choose a valid avatar"));
     }
-    const updated = accounts.updateAvatar(profile.id, avatar);
+    const updated = await accounts.updateAvatar(profile.id, avatar);
     return reply.send({ account: updated });
   });
 
   app.post("/api/auth/change-password", async (request, reply) => {
-    const profile = requireAccount(request, reply);
+    const profile = await requireAccount(request, reply);
     if (!profile) return reply;
     if (limited(request, reply)) return reply;
     const parsed = changePasswordSchema.safeParse(request.body);
@@ -279,7 +279,7 @@ export function registerAuthRoutes(
         .send(errorBody("INVALID_CREDENTIALS", "Current password is incorrect"));
     }
     const token = bearer(request);
-    if (token) accounts.revokeOtherSessions(profile.id, token);
+    if (token) await accounts.revokeOtherSessions(profile.id, token);
     deps.onSessionsRevoked(profile.id, token ?? undefined);
     return reply.send({ ok: true });
   });
@@ -292,7 +292,7 @@ export function registerAuthRoutes(
         .code(400)
         .send(errorBody("INVALID_PAYLOAD", "Enter a valid email address"));
     }
-    const reset = accounts.createPasswordReset(parsed.data.email);
+    const reset = await accounts.createPasswordReset(parsed.data.email);
     if (reset) {
       void mailer
         .send(
@@ -334,7 +334,7 @@ export function registerAuthRoutes(
       limiter.clear(request.ip);
       deps.onSessionsRevoked(result.userId);
       return reply.send(
-        authPayload(accounts, result.userId, result.token, result.expiresAt),
+        await authPayload(accounts, result.userId, result.token, result.expiresAt),
       );
     } catch (error) {
       if (error instanceof AccountError) {
@@ -358,7 +358,7 @@ export function registerAuthRoutes(
         .send(errorBody("INVALID_PAYLOAD", "This link is not valid"));
     }
     try {
-      const profile = accounts.verifyEmail(parsed.data.token);
+      const profile = await accounts.verifyEmail(parsed.data.token);
       return reply.send({ verified: true, account: profile });
     } catch (error) {
       if (error instanceof AccountError) {
@@ -372,7 +372,7 @@ export function registerAuthRoutes(
   });
 
   app.post("/api/auth/resend-verification", async (request, reply) => {
-    const profile = requireAccount(request, reply);
+    const profile = await requireAccount(request, reply);
     if (!profile) return reply;
     if (limited(request, reply)) return reply;
     if (profile.emailVerified) {
@@ -380,14 +380,14 @@ export function registerAuthRoutes(
         .code(400)
         .send(errorBody("ALREADY_VERIFIED", "This email is already confirmed"));
     }
-    sendVerification(profile);
+    void sendVerification(profile);
     return reply.send({ ok: true, message: "Verification email sent." });
   });
 
   app.get("/api/auth/export", async (request, reply) => {
-    const profile = requireAccount(request, reply);
+    const profile = await requireAccount(request, reply);
     if (!profile) return reply;
-    const data = accounts.exportData(profile.id);
+    const data = await accounts.exportData(profile.id);
     void reply.header(
       "content-disposition",
       'attachment; filename="tessera-account.json"',
@@ -396,7 +396,7 @@ export function registerAuthRoutes(
   });
 
   app.post("/api/auth/delete", async (request, reply) => {
-    const profile = requireAccount(request, reply);
+    const profile = await requireAccount(request, reply);
     if (!profile) return reply;
     const parsed = deleteAccountSchema.safeParse(request.body);
     if (!parsed.success) {

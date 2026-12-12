@@ -19,12 +19,12 @@ export function registerSocialRoutes(
 ): void {
   const { accounts } = deps;
 
-  function requireAccount(
+  async function requireAccount(
     request: FastifyRequest,
     reply: FastifyReply,
-  ): { id: string } | null {
+  ): Promise<{ id: string } | null> {
     const token = bearer(request);
-    const profile = token ? accounts.getProfileByToken(token) : null;
+    const profile = token ? await accounts.getProfileByToken(token) : null;
     if (!profile) {
       void reply.code(401).send(errorBody("UNAUTHORIZED", "Sign in to continue"));
       return null;
@@ -34,44 +34,46 @@ export function registerSocialRoutes(
 
   // Search users
   app.get("/api/social/users", async (request, reply) => {
-    const account = requireAccount(request, reply);
+    const account = await requireAccount(request, reply);
     if (!account) return reply;
     const q = (request.query as { q?: string })?.q ?? "";
     if (q.trim().length < 2) {
       return reply.send({ users: [] });
     }
-    const users = accounts.listUsersForSearch(q, account.id);
+    const users = await accounts.listUsersForSearch(q, account.id);
     return reply.send({ users });
   });
 
   // Friends list
   app.get("/api/social/friends", async (request, reply) => {
-    const account = requireAccount(request, reply);
+    const account = await requireAccount(request, reply);
     if (!account) return reply;
-    return reply.send({ friends: accounts.listFriends(account.id) });
+    const friends = await accounts.listFriends(account.id);
+    return reply.send({ friends });
   });
 
   // Pending requests
   app.get("/api/social/requests", async (request, reply) => {
-    const account = requireAccount(request, reply);
+    const account = await requireAccount(request, reply);
     if (!account) return reply;
-    return reply.send(accounts.listPendingRequests(account.id));
+    const pending = await accounts.listPendingRequests(account.id);
+    return reply.send(pending);
   });
 
   // Friend status + request
   app.post("/api/social/friends/request", async (request, reply) => {
-    const account = requireAccount(request, reply);
+    const account = await requireAccount(request, reply);
     if (!account) return reply;
     const body = request.body as { friendId?: unknown; email?: unknown };
     let friendId = typeof body?.friendId === "string" ? body.friendId : null;
     if (!friendId && typeof body?.email === "string") {
-      const found = accounts.getUserByEmail(body.email);
+      const found = await accounts.getUserByEmail(body.email);
       friendId = found?.id ?? null;
     }
     if (!friendId) {
       return reply.code(400).send(errorBody("INVALID_PAYLOAD", "Enter a valid user or email"));
     }
-    const result = accounts.requestFriend(account.id, friendId);
+    const result = await accounts.requestFriend(account.id, friendId);
     if (!result.ok) {
       return reply.code(400).send(errorBody("INVALID_PAYLOAD", result.reason ?? "Could not add friend"));
     }
@@ -79,14 +81,14 @@ export function registerSocialRoutes(
   });
 
   app.post("/api/social/friends/accept", async (request, reply) => {
-    const account = requireAccount(request, reply);
+    const account = await requireAccount(request, reply);
     if (!account) return reply;
     const body = request.body as { friendId?: unknown };
     const friendId = typeof body?.friendId === "string" ? body.friendId : "";
     if (!friendId) {
       return reply.code(400).send(errorBody("INVALID_PAYLOAD", "Missing friend"));
     }
-    const ok = accounts.acceptFriend(account.id, friendId);
+    const ok = await accounts.acceptFriend(account.id, friendId);
     if (!ok) {
       return reply.code(400).send(errorBody("INVALID_PAYLOAD", "No pending request"));
     }
@@ -94,27 +96,28 @@ export function registerSocialRoutes(
   });
 
   app.post("/api/social/friends/remove", async (request, reply) => {
-    const account = requireAccount(request, reply);
+    const account = await requireAccount(request, reply);
     if (!account) return reply;
     const body = request.body as { friendId?: unknown };
     const friendId = typeof body?.friendId === "string" ? body.friendId : "";
     if (!friendId) {
       return reply.code(400).send(errorBody("INVALID_PAYLOAD", "Missing friend"));
     }
-    accounts.removeFriend(account.id, friendId);
+    await accounts.removeFriend(account.id, friendId);
     return reply.send({ ok: true });
   });
 
   // Messages
   app.get("/api/social/messages/:friendId", async (request, reply) => {
-    const account = requireAccount(request, reply);
+    const account = await requireAccount(request, reply);
     if (!account) return reply;
     const friendId = (request.params as { friendId: string }).friendId;
-    return reply.send({ messages: accounts.listMessages(account.id, friendId) });
+    const messages = await accounts.listMessages(account.id, friendId);
+    return reply.send({ messages });
   });
 
   app.post("/api/social/messages", async (request, reply) => {
-    const account = requireAccount(request, reply);
+    const account = await requireAccount(request, reply);
     if (!account) return reply;
     const body = request.body as { friendId?: unknown; body?: unknown };
     const friendId = typeof body?.friendId === "string" ? body.friendId : "";
@@ -125,24 +128,24 @@ export function registerSocialRoutes(
     if (text.length > 500) {
       return reply.code(400).send(errorBody("INVALID_PAYLOAD", "Message is too long"));
     }
-    const status = accounts.getFriendshipStatus(account.id, friendId);
+    const status = await accounts.getFriendshipStatus(account.id, friendId);
     if (status !== "accepted") {
       return reply.code(403).send(errorBody("INVALID_PAYLOAD", "You can only message friends"));
     }
-    const result = accounts.sendMessage(account.id, friendId, text);
+    const result = await accounts.sendMessage(account.id, friendId, text);
     return reply.code(201).send(result);
   });
 
   // Play invite
   app.post("/api/social/invite", async (request, reply) => {
-    const account = requireAccount(request, reply);
+    const account = await requireAccount(request, reply);
     if (!account) return reply;
     const body = request.body as { friendId?: unknown };
     const friendId = typeof body?.friendId === "string" ? body.friendId : "";
     if (!friendId) {
       return reply.code(400).send(errorBody("INVALID_PAYLOAD", "Missing friend"));
     }
-    const result = accounts.sendPlayInvite(account.id, friendId);
+    const result = await accounts.sendPlayInvite(account.id, friendId);
     if (!result.ok) {
       return reply.code(400).send(errorBody("INVALID_PAYLOAD", result.reason ?? "Could not invite"));
     }
@@ -151,27 +154,27 @@ export function registerSocialRoutes(
 
   // Notifications
   app.get("/api/social/notifications", async (request, reply) => {
-    const account = requireAccount(request, reply);
+    const account = await requireAccount(request, reply);
     if (!account) return reply;
     return reply.send({
-      notifications: accounts.listNotifications(account.id),
-      unread: accounts.unreadNotificationCount(account.id),
+      notifications: await accounts.listNotifications(account.id),
+      unread: await accounts.unreadNotificationCount(account.id),
     });
   });
 
   app.post("/api/social/notifications/read", async (request, reply) => {
-    const account = requireAccount(request, reply);
+    const account = await requireAccount(request, reply);
     if (!account) return reply;
     const body = request.body as { id?: unknown; all?: unknown };
     if (body?.all === true) {
-      accounts.markAllNotificationsRead(account.id);
+      await accounts.markAllNotificationsRead(account.id);
       return reply.send({ ok: true });
     }
     const id = typeof body?.id === "number" ? body.id : Number(body?.id);
     if (!Number.isFinite(id)) {
       return reply.code(400).send(errorBody("INVALID_PAYLOAD", "Missing notification"));
     }
-    accounts.markNotificationRead(account.id, id);
+    await accounts.markNotificationRead(account.id, id);
     return reply.send({ ok: true });
   });
 
@@ -182,7 +185,7 @@ export function registerSocialRoutes(
     if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
       return reply.code(400).send(errorBody("INVALID_PAYLOAD", "Enter a valid email"));
     }
-    accounts.subscribeNewsletter(email);
+    await accounts.subscribeNewsletter(email);
     return reply.send({ ok: true, message: "You are subscribed." });
   });
 }

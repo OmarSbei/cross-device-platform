@@ -59,11 +59,11 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
 
   // Aggregate, cookieless product numbers. No identifiers are stored.
   app.get("/api/metrics", async () => {
-    const summary = deps.accounts.metricsSummary(30);
+    const summary = await deps.accounts.metricsSummary(30);
     return {
       ...summary,
       roomsOpen: deps.rooms.count(),
-      accounts: deps.accounts.countAccounts(),
+      accounts: await deps.accounts.countAccounts(),
     };
   });
 
@@ -79,7 +79,7 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
     if (typeof body.name !== "string" || !names.has(body.name)) {
       return reply.code(400).send({ ok: false });
     }
-    deps.accounts.recordMetric(body.name);
+    void deps.accounts.recordMetric(body.name);
     return reply.code(202).send({ ok: true });
   });
 

@@ -26,7 +26,8 @@ export function registerAdminRoutes(
     if (!requireAdmin(request)) {
       return reply.code(401).send({ ok: false, message: "Unauthorized" });
     }
-    return reply.send({ accounts: deps.accounts.listAccounts() });
+    const accounts = await deps.accounts.listAccounts();
+    return reply.send({ accounts });
   });
 
   app.get("/api/admin/metrics", async (request, reply) => {
@@ -38,6 +39,6 @@ export function registerAdminRoutes(
     if (!requireAdmin(request)) {
       return reply.code(401).send({ ok: false, message: "Unauthorized" });
     }
-    return reply.send(deps.accounts.metricsSummary());
+    return reply.send(await deps.accounts.metricsSummary());
   });
 }

@@ -70,7 +70,11 @@ export async function buildServer(
   const rooms = new RoomManager({ ttlMs: env.roomTtlMs });
   const sessions = new SessionStore();
   const accounts =
-    options.accountStore ?? new AccountStore(env.databasePath);
+    options.accountStore ??
+    (await AccountStore.create({
+      url: env.tursoUrl ?? `file:${env.databasePath}`,
+      authToken: env.tursoAuthToken,
+    }));
   const mailer = options.mailer ?? createMailer(env);
   const realtime = new Realtime({
     io,
@@ -137,7 +141,7 @@ export async function buildServer(
     mailer,
     onAccountDeleted,
     onSessionsRevoked: disconnectAccount,
-    recordMetric: (name) => accounts.recordMetric(name),
+    recordMetric: (name) => void accounts.recordMetric(name),
   });
   registerAdminRoutes(app, {
     accounts,

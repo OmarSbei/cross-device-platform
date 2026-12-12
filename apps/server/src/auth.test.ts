@@ -53,7 +53,7 @@ async function post<T>(
 }
 
 beforeAll(async () => {
-  accounts = new AccountStore(":memory:");
+  accounts = await AccountStore.create({ url: ":memory:" });
   server = await buildServer({
     logger: false,
     accountStore: accounts,
@@ -362,7 +362,7 @@ describe("accounts API", () => {
     );
     expect(deleted.status).toBe(200);
     expect(deleted.body.ok).toBe(true);
-    expect(accounts.countAccounts()).toBe(0);
+    expect(await accounts.countAccounts()).toBe(0);
 
     const me = await fetch(`${base}/api/auth/me`, {
       headers: { authorization: `Bearer ${token}` },

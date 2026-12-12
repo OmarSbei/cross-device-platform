@@ -10,7 +10,7 @@ const sent: MailMessage[] = [];
 beforeAll(async () => {
   server = await buildServer({
     logger: false,
-    accountStore: new AccountStore(":memory:"),
+    accountStore: await AccountStore.create({ url: ":memory:" }),
     mailer: {
       kind: "console",
       async send(message) {

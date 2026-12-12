@@ -63,7 +63,7 @@ function nextPlayingState(socket: Socket): Promise<RoomView> {
 beforeAll(async () => {
   server = await buildServer({
     logger: false,
-    accountStore: new AccountStore(":memory:"),
+    accountStore: await AccountStore.create({ url: ":memory:" }),
     env: {
       ...loadEnv({}),
       port: 0,

@@ -73,9 +73,9 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
     }
   }
 
-  function respond(ack: AckFn, handler: () => Response<unknown>): void {
+  async function respond(ack: AckFn, handler: () => Response<unknown> | Promise<Response<unknown>>): Promise<void> {
     try {
-      ack(handler());
+      ack(await handler());
     } catch (error) {
       if (isAppError(error)) {
         ack(fail(error.code, error.message));
@@ -182,11 +182,11 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
     }
   }
 
-  function resolveIdentity(socket: Socket, name: string | undefined): Identity {
+  async function resolveIdentity(socket: Socket, name: string | undefined): Promise<Identity> {
     const accountId =
       typeof socket.data.accountId === "string" ? socket.data.accountId : null;
     if (accountId) {
-      const account = deps.accounts.getIdentityById(accountId);
+      const account = await deps.accounts.getIdentityById(accountId);
       if (account) {
         return {
           playerId: account.id,
@@ -236,12 +236,12 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
     };
   }
 
-  io.on("connection", (socket: Socket) => {
+  io.on("connection", async (socket: Socket) => {
     const token =
       typeof socket.handshake.auth?.token === "string"
         ? socket.handshake.auth.token
         : null;
-    const account = deps.accounts.getIdentityByToken(token);
+    const account = await deps.accounts.getIdentityByToken(token);
     let restored: Identity | null = null;
 
     if (account && token) {
@@ -279,9 +279,9 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
       }
     }
 
-    socket.on(CLIENT_EVENTS.roomCreate, (payload: unknown, rawAck?: unknown) => {
+    socket.on(CLIENT_EVENTS.roomCreate, async (payload: unknown, rawAck?: unknown) => {
       const ack = ackOf(rawAck);
-      respond(ack, () => {
+      await respond(ack, async () => {
         checkRate(socket);
         const parsed = createRoomSchema.safeParse(payload);
         if (!parsed.success) {
@@ -290,9 +290,9 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
             parsed.error.issues[0]?.message ?? "Invalid request",
           );
         }
-        const identity = resolveIdentity(socket, parsed.data.name);
+        const identity = await resolveIdentity(socket, parsed.data.name);
         const roles = parsed.data.roles ?? ["display", "player"];
-        deps.accounts.recordMetric("room_created");
+        await deps.accounts.recordMetric("room_created");
         if (socket.data.roomCode) detachFromRoom(socket);
         leaveOtherRooms(identity.playerId, null);
         const { room, participant } = rooms.create({
@@ -307,9 +307,9 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
       });
     });
 
-    socket.on(CLIENT_EVENTS.roomJoin, (payload: unknown, rawAck?: unknown) => {
+    socket.on(CLIENT_EVENTS.roomJoin, async (payload: unknown, rawAck?: unknown) => {
       const ack = ackOf(rawAck);
-      respond(ack, () => {
+      await respond(ack, async () => {
         checkRate(socket);
         const parsed = joinRoomSchema.safeParse(payload);
         if (!parsed.success) {
@@ -321,7 +321,7 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
         if (!joinLimiter.take(socket.handshake.address ?? "unknown")) {
           return fail("RATE_LIMITED", "Too many join attempts. Wait a minute.");
         }
-        const identity = resolveIdentity(socket, parsed.data.name);
+        const identity = await resolveIdentity(socket, parsed.data.name);
         const room = rooms.get(parsed.data.code);
         if (!room) {
           return fail("ROOM_NOT_FOUND", "No room has that code");
