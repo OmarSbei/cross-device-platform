@@ -1,202 +1,127 @@
 import { Link } from "react-router-dom";
-import { Badge, Card } from "@tessera/ui";
 import { AppShell } from "../components/AppShell";
 import { useCatalog } from "../lib/useCatalog";
 
 export function HomePage() {
   const { games } = useCatalog();
   const playable = games?.filter((game) => game.playable) ?? [];
-  const upcoming = games?.filter((game) => !game.playable).slice(0, 3) ?? [];
   const featured = playable[0];
+  const library = playable.slice(1, 7);
 
   return (
     <AppShell>
-      <section className="hero container">
-        <div className="hero-copy">
-          <Badge tone="accent">Cross-device play</Badge>
+      <section className="home-hero container">
+        <div className="home-hero-copy">
+          <p className="home-eyebrow">Cross-device party games</p>
           <h1>
             Your phone is the controller.
-            <span>Every screen is the stage.</span>
+            <br />
+            Every screen is the stage.
           </h1>
-          <p className="hero-lede">
-            Open Tessera on a laptop or TV. Scan the code with your phone. Play
-            together in seconds — no app install, no account, no cables.
+          <p className="home-lede">
+            Open Tessera on a laptop or TV, share the room code, and let every
+            phone join in seconds. No app download, no cables, no waiting.
           </p>
-          <div className="hero-actions">
+          <div className="home-actions">
             <Link to="/display" className="ts-btn ts-btn--primary ts-btn--lg">
               Host a room
             </Link>
-            <Link to="/join" className="ts-btn ts-btn--secondary ts-btn--lg">
-              Join with a code
+            <Link to="/games" className="ts-btn ts-btn--secondary ts-btn--lg">
+              Browse games
             </Link>
           </div>
-          <dl className="hero-stats">
-            <div>
-              <dt>6</dt>
-              <dd>character room code</dd>
-            </div>
-            <div>
-              <dt>12</dt>
-              <dd>phones per room</dd>
-            </div>
-            <div>
-              <dt>0</dt>
-              <dd>accounts required</dd>
-            </div>
-          </dl>
         </div>
 
-        <div className="hero-visual" aria-hidden="true">
-          <div className="tv-mock">
-            <div className="tv-mock-bar">
-              <span className="tv-mock-dot" />
-              <span>LIVE · Room 7KQ4PD</span>
-            </div>
-            <p className="tv-mock-question">Which planet has the most confirmed moons?</p>
-            <div className="tv-mock-answers">
-              <span>
-                <b>A</b> Jupiter
-              </span>
-              <span>
-                <b>B</b> Saturn
-              </span>
-              <span>
-                <b>C</b> Uranus
-              </span>
-              <span>
-                <b>D</b> Neptune
-              </span>
-            </div>
-            <div className="tv-mock-timer">
-              <span style={{ width: "62%" }} />
-            </div>
-          </div>
-          <div className="phone-mock">
-            <div className="phone-mock-notch" />
-            <span className="phone-mock-meta">Question 3 / 8</span>
-            <div className="phone-mock-points">
-              2,450 <small>points</small>
-            </div>
-            <div className="phone-mock-btn is-picked">A · Jupiter</div>
-            <div className="phone-mock-btn is-correct">B · Saturn</div>
-            <div className="phone-mock-btn">C · Uranus</div>
-            <div className="phone-mock-btn">D · Neptune</div>
-            <span className="phone-mock-note">Tap to answer</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="container modes" id="how">
-        <div className="section-head">
-          <h2>Three ways to play</h2>
-          <p>Same platform, different rooms. Pick the setup that fits the moment.</p>
-        </div>
-        <div className="mode-grid">
-          <Card className="mode-card">
-            <span className="mode-number">01</span>
-            <h3>Connect to a screen</h3>
-            <p>
-              Put the game on a TV or laptop. Every phone becomes a personal
-              controller with its own answers.
-            </p>
-            <Link to="/display" className="text-link">
-              Set up a screen →
-            </Link>
-          </Card>
-          <Card className="mode-card">
-            <span className="mode-number">02</span>
-            <h3>Play with friends</h3>
-            <p>
-              Create a room from any device and share the six character code.
-              The shared screen is optional.
-            </p>
-            <Link to="/join" className="text-link">
-              Join a room →
-            </Link>
-          </Card>
-          <Card className="mode-card">
-            <span className="mode-number">03</span>
-            <h3>Play solo</h3>
-            <p>
-              Solo trivia runs offline in your browser or on your phone. No room,
-              no waiting, your own pace.
-            </p>
-            <Link to="/solo" className="text-link">
-              Play solo →
-            </Link>
-          </Card>
-        </div>
-      </section>
-
-      <section className="container featured">
-        <div className="section-head section-head--row">
-          <div>
-            <h2>Featured game</h2>
-            <p>Built for a room full of people and one big screen.</p>
-          </div>
-          <Link to="/games" className="text-link">
-            All games →
-          </Link>
-        </div>
-        <div className="featured-grid">
+        <aside className="home-hero-panel">
           {featured ? (
-            <Card className="featured-card" tone="raised">
+            <article className="home-featured">
               {featured.image ? (
                 <img
-                  className="featured-cover"
+                  className="home-featured-cover"
                   src={featured.image}
                   alt={featured.name}
-                  loading="lazy"
+                  loading="eager"
                 />
               ) : null}
-              <span className="featured-glow" style={{ background: featured.accent }} />
-              <Badge tone="accent">Playable now</Badge>
-              <h3>{featured.name}</h3>
-              <p className="featured-tagline">{featured.tagline}</p>
-              <p>{featured.description}</p>
-              <div className="featured-meta">
-                <span>{featured.minPlayers}–{featured.maxPlayers} players</span>
-                <span>{featured.estimatedMinutes} min</span>
-                <span>Screen + phones</span>
+              <div className="home-featured-body">
+                <span className="home-featured-label">Featured game</span>
+                <h2>{featured.name}</h2>
+                <p>{featured.tagline}</p>
+                <Link
+                  to={`/display?game=${featured.id}`}
+                  className="ts-btn ts-btn--primary"
+                >
+                  Play now
+                </Link>
               </div>
-              <Link
-                to={`/display?game=${featured.id}`}
-                className="ts-btn ts-btn--primary"
-              >
-                Start {featured.name}
-              </Link>
-            </Card>
+            </article>
           ) : (
-            <Card tone="outline" className="featured-card">
-              <h3>Game library</h3>
-              <p className="muted">
-                Connect the server to load the catalog.
-              </p>
+            <div className="home-featured home-featured--empty">
+              <span className="home-featured-label">Game library</span>
+              <h2>Connect the server to load the catalog.</h2>
               <Link to="/games" className="text-link">
                 Open the library →
               </Link>
-            </Card>
+            </div>
           )}
+        </aside>
+      </section>
 
-          <div className="upcoming-list">
-            {upcoming.map((game) => (
-              <Card key={game.id} className="upcoming-card" tone="outline">
-                <span
-                  className="upcoming-dot"
-                  style={{ background: game.accent }}
-                />
-                <div>
-                  <h4>{game.name}</h4>
+      <section className="home-steps container">
+        <header className="home-section-head">
+          <h2>How it works</h2>
+          <p>Three steps from a code to a full room.</p>
+        </header>
+        <ol className="home-step-list">
+          <li>
+            <span className="home-step-number">01</span>
+            <h3>Open a screen</h3>
+            <p>Put the game on a TV or laptop. The big screen shows the question.</p>
+          </li>
+          <li>
+            <span className="home-step-number">02</span>
+            <h3>Share the code</h3>
+            <p>Players scan the code or type six characters on their phone.</p>
+          </li>
+          <li>
+            <span className="home-step-number">03</span>
+            <h3>Play together</h3>
+            <p>Everyone answers on their own phone. Scores update live.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section className="home-library container">
+        <header className="home-section-head home-section-head--row">
+          <div>
+            <h2>Game library</h2>
+            <p>Playable games you can start right now.</p>
+          </div>
+          <Link to="/games" className="text-link">
+            View all →
+          </Link>
+        </header>
+        {library.length > 0 ? (
+          <div className="home-game-grid">
+            {library.map((game) => (
+              <Link
+                key={game.id}
+                to={`/display?game=${game.id}`}
+                className="home-game-card"
+              >
+                {game.image ? (
+                  <img src={game.image} alt={game.name} loading="lazy" />
+                ) : null}
+                <div className="home-game-meta">
+                  <h3>{game.name}</h3>
                   <p>{game.tagline}</p>
                 </div>
-                <Badge tone="neutral">Soon</Badge>
-              </Card>
+              </Link>
             ))}
-            <Link to="/games" className="text-link upcoming-more">
-              See the full roadmap →
-            </Link>
           </div>
-        </div>
+        ) : (
+          <p className="muted">Connect the server to load the catalog.</p>
+        )}
       </section>
     </AppShell>
   );
