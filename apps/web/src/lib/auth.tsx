@@ -14,7 +14,7 @@ import type {
   SignInInput,
   SignUpInput,
 } from "@tessera/contracts";
-import { clearIdentity, getToken, saveName, saveToken } from "./identity";
+import { clearIdentity, getSavedAccount, getToken, saveAccount, saveName, saveToken } from "./identity";
 import { SERVER_URL } from "./serverUrl";
 
 export class ApiError extends Error {
@@ -118,11 +118,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
       setAccount(result.account);
       saveName(result.account.name);
+      saveAccount(result.account);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         clearIdentity();
+        setAccount(null);
+      } else {
+        // Keep the user signed in when the server cannot be reached.
+        const cached = getSavedAccount<AccountProfile>();
+        setAccount(cached);
       }
-      setAccount(null);
     } finally {
       setLoading(false);
     }
@@ -135,6 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const applySession = useCallback((result: AuthResponse) => {
     saveToken(result.token);
     saveName(result.account.name);
+    saveAccount(result.account);
     setAccount(result.account);
     return result.account;
   }, []);
@@ -193,6 +199,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       { method: "PATCH", token, body: { name } },
     );
     saveName(result.account.name);
+    saveAccount(result.account);
     setAccount(result.account);
   }, []);
 
@@ -203,6 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       "/api/auth/avatar",
       { method: "PATCH", token, body: { avatar } },
     );
+    saveAccount(result.account);
     setAccount(result.account);
   }, []);
 
@@ -243,6 +251,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       "/api/auth/verify-email",
       { method: "POST", body: { token } },
     );
+    saveAccount(result.account);
     setAccount((current) =>
       current && current.id === result.account.id ? result.account : current,
     );

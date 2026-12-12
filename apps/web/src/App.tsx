@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { CookieNotice } from "./components/CookieNotice";
+import { RequireAuth } from "./components/RequireAuth";
 import { HomePage } from "./pages/HomePage";
 import { JoinPage } from "./pages/JoinPage";
 import { LibraryPage } from "./pages/LibraryPage";
@@ -32,28 +33,112 @@ export function App() {
     <>
       <PageMetrics />
       <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/games" element={<LibraryPage />} />
-        <Route path="/solo" element={<SoloPage />} />
-        <Route path="/join" element={<JoinPage />} />
-        <Route path="/join/:code" element={<JoinPage />} />
-        <Route path="/play/:code" element={<PlayPage />} />
+        <Route
+          path="/"
+          element={
+            <RequireAuth>
+              <HomePage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/games"
+          element={
+            <RequireAuth>
+              <LibraryPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/solo"
+          element={
+            <RequireAuth>
+              <SoloPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/join"
+          element={
+            <RequireAuth>
+              <JoinPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/join/:code"
+          element={
+            <RequireAuth>
+              <JoinPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/play/:code"
+          element={
+            <RequireAuth>
+              <PlayPage />
+            </RequireAuth>
+          }
+        />
         <Route path="/play" element={<Navigate to="/join" replace />} />
-        <Route path="/display" element={<DisplayPage />} />
-        <Route path="/display/:code" element={<DisplayPage />} />
+        <Route
+          path="/display"
+          element={
+            <RequireAuth>
+              <DisplayPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/display/:code"
+          element={
+            <RequireAuth>
+              <DisplayPage />
+            </RequireAuth>
+          }
+        />
         <Route path="/signin" element={<SignInPage />} />
         <Route path="/signup" element={<SignUpPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
-        <Route path="/account" element={<AccountPage />} />
-        <Route path="/friends" element={<FriendsPage />} />
-        <Route path="/download" element={<DownloadPage />} />
-        <Route path="/admin" element={<AdminPage />} />
+        <Route
+          path="/account"
+          element={
+            <RequireAuth>
+              <AccountPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/friends"
+          element={
+            <RequireAuth>
+              <FriendsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/download"
+          element={
+            <RequireAuth>
+              <DownloadPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <RequireAuth>
+              <AdminPage />
+            </RequireAuth>
+          }
+        />
         <Route path="/terms" element={<LegalPage kind="terms" />} />
         <Route path="/privacy" element={<LegalPage kind="privacy" />} />
         <Route path="/cookies" element={<LegalPage kind="cookies" />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/signin" replace />} />
       </Routes>
       <CookieNotice />
     </>

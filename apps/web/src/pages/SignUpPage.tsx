@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Button, Card, Field, Logo } from "@tessera/ui";
 import { AppShell } from "../components/AppShell";
 import { ApiError, useAuth } from "../lib/auth";
@@ -16,7 +16,7 @@ function passwordScore(password: string): number {
 const strengthLabels = ["Too short", "Weak", "Okay", "Good", "Strong"];
 
 export function SignUpPage() {
-  const { signUp } = useAuth();
+  const { signUp, account, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -28,6 +28,10 @@ export function SignUpPage() {
 
   const score = useMemo(() => passwordScore(password), [password]);
   const validPassword = password.length >= 8 && /[A-Za-z]/.test(password) && /[0-9]/.test(password);
+
+  if (!authLoading && account) {
+    return <Navigate to="/" replace />;
+  }
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -43,7 +47,7 @@ export function SignUpPage() {
     setBusy(true);
     try {
       await signUp({ name, email, password });
-      navigate("/account", { replace: true });
+      navigate("/", { replace: true });
     } catch (caught) {
       setError(
         caught instanceof ApiError
@@ -179,8 +183,8 @@ export function SignUpPage() {
           </div>
           <ul className="auth-points">
             <li>
-              <strong>Nothing changes for guests</strong>
-              <span>They can join any room with a code, exactly as before.</span>
+              <strong>One account, every device</strong>
+              <span>Sign in once and your name, avatar and history follow you.</span>
             </li>
             <li>
               <strong>Use the same account on any phone</strong>

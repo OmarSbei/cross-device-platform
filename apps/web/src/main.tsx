@@ -18,6 +18,10 @@ createRoot(container).render(
   </BrowserRouter>,
 );
 
+if (navigator.storage && typeof navigator.storage.persist === "function") {
+  void navigator.storage.persist();
+}
+
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
     void navigator.serviceWorker.register("/sw.js").catch(() => {

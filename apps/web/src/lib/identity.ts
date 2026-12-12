@@ -1,6 +1,7 @@
 const TOKEN_KEY = "tessera.token";
 const DISPLAY_TOKEN_KEY = "tessera.displayToken";
 const NAME_KEY = "tessera.name";
+const ACCOUNT_KEY = "tessera.account";
 const RECENT_KEY = "tessera.recentRooms";
 
 function read(key: string): string | null {
@@ -47,6 +48,25 @@ export function saveName(name: string): void {
 
 export function clearIdentity(): void {
   write(TOKEN_KEY, null);
+  write(ACCOUNT_KEY, null);
+}
+
+export function saveAccount(account: unknown): void {
+  try {
+    write(ACCOUNT_KEY, JSON.stringify(account));
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+export function getSavedAccount<T = unknown>(): T | null {
+  try {
+    const raw = read(ACCOUNT_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
 }
 
 export function recentCodes(): string[] {
