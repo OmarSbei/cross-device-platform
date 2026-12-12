@@ -182,7 +182,7 @@ export function registerSocialRoutes(
   app.post("/api/newsletter/subscribe", async (request, reply) => {
     const body = request.body as { email?: unknown };
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return reply.code(400).send(errorBody("INVALID_PAYLOAD", "Enter a valid email"));
     }
     await accounts.subscribeNewsletter(email);
