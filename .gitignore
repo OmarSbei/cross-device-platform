@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+.turbo/
+.expo/
+.expo-shared/
+*.log
+.env
+.env.local
+.DS_Store
+coverage/
+data/
+backups/
+apps/mobile/web-build/
+apps/web/dist/

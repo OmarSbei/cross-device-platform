@@ -1,0 +1,339 @@
+/* Shared primitives for the browser surface. */
+
+* {
+  box-sizing: border-box;
+}
+
+.ts-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ts-logo-word {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-size: 19px;
+  color: var(--ts-text);
+}
+
+/* Buttons ---------------------------------------------------------- */
+
+.ts-btn {
+  --btn-bg: var(--ts-primary);
+  --btn-fg: #fff;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--ts-radius-pill);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition:
+    transform var(--ts-motion-fast) var(--ts-ease),
+    background var(--ts-motion-base) var(--ts-ease),
+    box-shadow var(--ts-motion-base) var(--ts-ease),
+    opacity var(--ts-motion-fast) linear;
+  padding: 0 20px;
+  height: 44px;
+  font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ts-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.ts-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.99);
+}
+
+.ts-btn:focus-visible {
+  outline: 2px solid var(--ts-accent);
+  outline-offset: 3px;
+}
+
+.ts-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ts-btn--primary {
+  background: linear-gradient(180deg, #7f6dff, var(--ts-primary-deep));
+  box-shadow: 0 10px 30px rgba(110, 91, 255, 0.28);
+}
+
+.ts-btn--primary:hover:not(:disabled) {
+  box-shadow: 0 14px 40px rgba(110, 91, 255, 0.4);
+}
+
+.ts-btn--accent {
+  background: var(--ts-accent);
+  color: var(--ts-accent-ink);
+  box-shadow: 0 10px 30px rgba(201, 249, 91, 0.18);
+}
+
+.ts-btn--secondary {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--ts-line-strong);
+  color: var(--ts-text);
+}
+
+.ts-btn--secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.ts-btn--ghost {
+  background: transparent;
+  color: var(--ts-text-muted);
+}
+
+.ts-btn--ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ts-text);
+}
+
+.ts-btn--danger {
+  background: rgba(255, 92, 122, 0.14);
+  color: #ff8fa3;
+  border-color: rgba(255, 92, 122, 0.3);
+}
+
+.ts-btn--sm {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.ts-btn--lg {
+  height: 56px;
+  padding: 0 28px;
+  font-size: 17px;
+}
+
+.ts-btn--block {
+  width: 100%;
+}
+
+/* Cards ------------------------------------------------------------ */
+
+.ts-card {
+  border-radius: var(--ts-radius-lg);
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-line);
+  color: var(--ts-text);
+}
+
+.ts-card--padded {
+  padding: 22px;
+}
+
+.ts-card--raised {
+  background: var(--ts-surface-raised);
+  box-shadow: var(--ts-shadow-card);
+}
+
+.ts-card--outline {
+  background: transparent;
+  border-color: var(--ts-line-strong);
+}
+
+/* Badge ------------------------------------------------------------ */
+
+.ts-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--ts-radius-pill);
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+}
+
+.ts-badge--neutral {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ts-text-muted);
+}
+
+.ts-badge--primary {
+  background: var(--ts-primary-soft);
+  color: #b6a9ff;
+}
+
+.ts-badge--accent {
+  background: rgba(201, 249, 91, 0.12);
+  color: var(--ts-accent);
+}
+
+.ts-badge--success {
+  background: rgba(61, 220, 151, 0.12);
+  color: var(--ts-mint);
+}
+
+.ts-badge--warning {
+  background: rgba(255, 200, 87, 0.14);
+  color: var(--ts-amber);
+}
+
+.ts-badge--danger {
+  background: rgba(255, 92, 122, 0.14);
+  color: var(--ts-danger);
+}
+
+/* Avatar ----------------------------------------------------------- */
+
+.ts-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-weight: 700;
+  color: #08101a;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.ts-avatar--ring {
+  box-shadow:
+    0 0 0 2px var(--ts-ink),
+    0 0 0 3px rgba(255, 255, 255, 0.25);
+}
+
+/* Spinner ---------------------------------------------------------- */
+
+.ts-spinner {
+  display: inline-block;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  animation: ts-spin 700ms linear infinite;
+}
+
+@keyframes ts-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Field ------------------------------------------------------------ */
+
+.ts-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+}
+
+.ts-field-label {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ts-text-faint);
+}
+
+.ts-field-hint {
+  font-size: 12px;
+  color: var(--ts-text-faint);
+}
+
+.ts-input {
+  height: 48px;
+  width: 100%;
+  border-radius: var(--ts-radius-md);
+  border: 1px solid var(--ts-line-strong);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ts-text);
+  padding: 0 16px;
+  font-size: 16px;
+  font-family: inherit;
+  transition:
+    border-color var(--ts-motion-base) var(--ts-ease),
+    box-shadow var(--ts-motion-base) var(--ts-ease);
+}
+
+.ts-input::placeholder {
+  color: var(--ts-text-faint);
+}
+
+.ts-input:focus {
+  outline: none;
+  border-color: rgba(110, 91, 255, 0.65);
+  box-shadow: 0 0 0 4px rgba(110, 91, 255, 0.16);
+}
+
+.ts-input--code {
+  text-align: center;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  font-weight: 650;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Empty state ------------------------------------------------------ */
+
+.ts-empty {
+  text-align: center;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--ts-text-muted);
+}
+
+.ts-empty h3 {
+  margin: 0;
+  color: var(--ts-text);
+  font-size: 18px;
+}
+
+.ts-empty p {
+  margin: 0 0 12px;
+  max-width: 340px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ts-empty-icon {
+  font-size: 32px;
+  opacity: 0.9;
+}
+
+/* Progress --------------------------------------------------------- */
+
+.ts-progress {
+  height: 6px;
+  border-radius: var(--ts-radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.ts-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ts-primary), var(--ts-accent));
+  transition: width 240ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-btn,
+  .ts-progress span {
+    transition: none;
+  }
+  .ts-btn:hover:not(:disabled) {
+    transform: none;
+  }
+}

@@ -1,0 +1,27 @@
+import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
+import "@tessera/ui";
+import "./styles/app.css";
+import { App } from "./App";
+import { AuthProvider } from "./lib/auth";
+
+const container = document.getElementById("root");
+if (!container) throw new Error("Root element missing");
+
+// StrictMode is intentionally off: its double mount would open two realtime
+// connections and create throwaway rooms in development.
+createRoot(container).render(
+  <BrowserRouter>
+    <AuthProvider>
+      <App />
+    </AuthProvider>
+  </BrowserRouter>,
+);
+
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/sw.js").catch(() => {
+      // Offline support is optional; the app still works online.
+    });
+  });
+}

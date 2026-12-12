@@ -1,0 +1,45 @@
+:root {
+  --ts-ink: #07080d;
+  --ts-ink-soft: #0b0d14;
+  --ts-surface: #0f1118;
+  --ts-surface-raised: #161a26;
+  --ts-surface-hover: #1d2231;
+  --ts-line: rgba(255, 255, 255, 0.08);
+  --ts-line-strong: rgba(255, 255, 255, 0.16);
+  --ts-text: #f4f5f8;
+  --ts-text-muted: #9aa0b4;
+  --ts-text-faint: #6b7288;
+  --ts-primary: #6e5bff;
+  --ts-primary-deep: #4a36e0;
+  --ts-primary-soft: rgba(110, 91, 255, 0.16);
+  --ts-accent: #c9f95b;
+  --ts-accent-ink: #10130a;
+  --ts-coral: #ff7a5c;
+  --ts-sky: #57c6ff;
+  --ts-mint: #3ddc97;
+  --ts-amber: #ffc857;
+  --ts-danger: #ff5c7a;
+  --ts-radius-sm: 10px;
+  --ts-radius-md: 14px;
+  --ts-radius-lg: 20px;
+  --ts-radius-xl: 28px;
+  --ts-radius-pill: 999px;
+  --ts-space-1: 4px;
+  --ts-space-2: 8px;
+  --ts-space-3: 12px;
+  --ts-space-4: 16px;
+  --ts-space-5: 24px;
+  --ts-space-6: 32px;
+  --ts-space-7: 48px;
+  --ts-font: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system,
+    sans-serif;
+  --ts-motion-fast: 120ms;
+  --ts-motion-base: 220ms;
+  --ts-motion-slow: 420ms;
+  --ts-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ts-shadow-card: 0 18px 40px rgba(0, 0, 0, 0.35);
+  --ts-glow-primary: 0 0 0 1px rgba(110, 91, 255, 0.35),
+    0 18px 60px rgba(110, 91, 255, 0.22);
+
+  color-scheme: dark;
+}

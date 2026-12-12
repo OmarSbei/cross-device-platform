@@ -1,0 +1,49 @@
+import { networkInterfaces } from "node:os";
+import { buildServer } from "./app";
+import { loadDotenv, loadEnv } from "./env";
+
+function lanUrls(port: number): string[] {
+  const urls: string[] = [];
+  for (const interfaces of Object.values(networkInterfaces())) {
+    for (const entry of interfaces ?? []) {
+      if (entry.family === "IPv4" && !entry.internal) {
+        urls.push(`http://${entry.address}:${port}`);
+      }
+    }
+  }
+  return urls;
+}
+
+async function main(): Promise<void> {
+  loadDotenv();
+  const env = loadEnv();
+  const server = await buildServer({ env });
+
+  const shutdown = async (signal: string) => {
+    server.app.log.info(`Received ${signal}. Shutting down.`);
+    await server.stop();
+    process.exit(0);
+  };
+  process.on("SIGINT", () => void shutdown("SIGINT"));
+  process.on("SIGTERM", () => void shutdown("SIGTERM"));
+
+  try {
+    await server.app.listen({ port: env.port, host: env.host });
+  } catch (error) {
+    console.error("Failed to start server", error);
+    process.exit(1);
+  }
+
+  const local = `http://localhost:${env.port}`;
+  console.log("");
+  console.log(`  ${env.brandName} realtime server`);
+  console.log(`  local:   ${local}`);
+  for (const url of lanUrls(env.port)) {
+    console.log(`  network: ${url}`);
+  }
+  console.log("");
+  console.log("  Phones on the same Wi-Fi can use the network address.");
+  console.log("");
+}
+
+void main();

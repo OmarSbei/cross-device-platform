@@ -1,0 +1,55 @@
+import { useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { CookieNotice } from "./components/CookieNotice";
+import { HomePage } from "./pages/HomePage";
+import { JoinPage } from "./pages/JoinPage";
+import { LibraryPage } from "./pages/LibraryPage";
+import { PlayPage } from "./pages/PlayPage";
+import { DisplayPage } from "./pages/DisplayPage";
+import { SignInPage } from "./pages/SignInPage";
+import { SignUpPage } from "./pages/SignUpPage";
+import { AccountPage } from "./pages/AccountPage";
+import { LegalPage } from "./pages/LegalPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage";
+import { VerifyEmailPage } from "./pages/VerifyEmailPage";
+import { SoloPage } from "./pages/SoloPage";
+import { sendMetric } from "./lib/metrics";
+
+function PageMetrics() {
+  const location = useLocation();
+  useEffect(() => {
+    sendMetric("page_view");
+  }, [location.pathname]);
+  return null;
+}
+
+export function App() {
+  return (
+    <>
+      <PageMetrics />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/games" element={<LibraryPage />} />
+        <Route path="/solo" element={<SoloPage />} />
+        <Route path="/join" element={<JoinPage />} />
+        <Route path="/join/:code" element={<JoinPage />} />
+        <Route path="/play/:code" element={<PlayPage />} />
+        <Route path="/play" element={<Navigate to="/join" replace />} />
+        <Route path="/display" element={<DisplayPage />} />
+        <Route path="/display/:code" element={<DisplayPage />} />
+        <Route path="/signin" element={<SignInPage />} />
+        <Route path="/signup" element={<SignUpPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/account" element={<AccountPage />} />
+        <Route path="/terms" element={<LegalPage kind="terms" />} />
+        <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+        <Route path="/cookies" element={<LegalPage kind="cookies" />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <CookieNotice />
+    </>
+  );
+}

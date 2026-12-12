@@ -1,0 +1,25 @@
+{
+  "name": "tessera-platform",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Tessera - a cross-device gaming platform. Your phone is the controller, every screen is the stage.",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:server": "pnpm --filter @tessera/server dev",
+    "dev:web": "pnpm --filter @tessera/web dev",
+    "dev:mobile": "pnpm --filter @tessera/mobile start",
+    "build": "turbo run build",
+    "backup": "node scripts/backup-db.mjs",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "clean": "turbo run clean"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.8",
+    "typescript": "^5.9.2"
+  }
+}

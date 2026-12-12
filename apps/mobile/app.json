@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Tessera",
+    "slug": "tessera",
+    "version": "0.3.0",
+    "orientation": "portrait",
+    "scheme": "tessera",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#07080d",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tessera.play",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Tessera uses the camera to scan room QR codes."
+      }
+    },
+    "android": {
+      "package": "com.tessera.play",
+      "adaptiveIcon": {
+        "backgroundColor": "#07080d"
+      },
+      "permissions": ["CAMERA"]
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Tessera uses the camera to scan room QR codes."
+        }
+      ]
+    ],
+    "extra": {
+      "brandName": "Tessera"
+    }
+  }
+}
