@@ -187,8 +187,8 @@ export function SignUpPage() {
               <span>Sign in once and your name, avatar and history follow you.</span>
             </li>
             <li>
-              <strong>Use the same account on any phone</strong>
-              <span>Your name, avatar and room history follow you.</span>
+              <strong>Host or join in seconds</strong>
+              <span>Share a six-character code and play on any phone.</span>
             </li>
             <li>
               <strong>Delete means delete</strong>
