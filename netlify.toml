@@ -10,9 +10,9 @@
 [build.environment]
   NODE_VERSION = "20"
   PNPM_VERSION = "12.29.0"
-  # Your frontend URL is https://tessera-platform.netlify.app
-  # Set VITE_SERVER_URL in the Netlify UI to your hosted backend URL, e.g.
-  # VITE_SERVER_URL = "https://your-server.example.com"
+  # Frontend URL: https://tessera-platform.netlify.app
+  # Backend URL (Render): https://cross-device-platform-1.onrender.com
+  VITE_SERVER_URL = "https://cross-device-platform-1.onrender.com"
 
 # Single-page app: send all routes to index.html.
 [[redirects]]
