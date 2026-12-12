@@ -3886,6 +3886,55 @@ select {
 .install-shots img { width: 100%; border-radius: 12px; border: 1px solid var(--ts-line); }
 .install-shots figcaption { font-size: 12px; color: var(--ts-text-muted); margin-top: 6px; }
 
+.download-hero { text-align: center; margin-bottom: 8px; }
+.download-hero .lead { margin-top: 4px; }
+
+.download-card { display: flex; flex-direction: column; gap: 10px; }
+.download-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.download-card-head h2 { margin: 0; }
+
+.platform-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ts-text);
+}
+.platform-badge.android { background: rgba(61, 220, 132, 0.18); color: #3ddc84; }
+.platform-badge.ios { background: rgba(10, 132, 255, 0.18); color: #0a84ff; }
+
+.download-actions { margin-top: 4px; }
+
+.code-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--ts-radius-md);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--ts-line);
+  margin-top: 4px;
+}
+.code-block code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  word-break: break-all;
+  color: var(--ts-accent, #6e5bff);
+}
+
+.download-footer {
+  margin-top: 32px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
 /* Newsletter */
 .newsletter {
   display: flex;
