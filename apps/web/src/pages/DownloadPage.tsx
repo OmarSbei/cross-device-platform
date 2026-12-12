@@ -14,12 +14,13 @@ export function DownloadPage() {
             <p className="muted">
               You may need to allow installs from your browser the first time.
             </p>
-            <a className="btn btn-primary" href="/tessera.apk" download>
-              Download APK
-            </a>
-            <p className="muted small">
-              Build it yourself with Expo: <code>npx eas-cli build -p android --profile preview</code>
+            <p className="muted">
+              The Android app is in preview. Install Tessera to your home screen
+              from the browser for the same experience today.
             </p>
+            <a className="btn btn-primary" href="/" >
+              Use the web app
+            </a>
           </section>
 
           <section className="card">
