@@ -3719,6 +3719,18 @@ select {
 
 .chat-card { grid-column: 1 / -1; }
 
+.error-text {
+  color: #ff6b6b;
+  font-size: 14px;
+  margin: 8px 0;
+}
+
+.success-text {
+  color: #8cff9a;
+  font-size: 14px;
+  margin: 8px 0;
+}
+
 .chat-log {
   max-height: 320px;
   overflow-y: auto;

@@ -528,6 +528,26 @@ export class AccountStore {
     }));
   }
 
+  sendPlayInvite(
+    senderId: string,
+    friendId: string,
+    now = Date.now(),
+  ): { ok: boolean; reason?: string } {
+    if (this.getFriendshipStatus(senderId, friendId) !== "accepted") {
+      return { ok: false, reason: "not_friends" };
+    }
+    const sender = this.getIdentityById(senderId);
+    this.createNotification(
+      friendId,
+      "play_invite",
+      "Play invite",
+      `${sender?.name ?? "A friend"} invited you to play Tessera.`,
+      { fromUserId: senderId, link: "/join" },
+      now,
+    );
+    return { ok: true };
+  }
+
   createNotification(
     userId: string,
     type: string,

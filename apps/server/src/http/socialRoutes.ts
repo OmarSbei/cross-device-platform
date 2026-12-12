@@ -133,6 +133,22 @@ export function registerSocialRoutes(
     return reply.code(201).send(result);
   });
 
+  // Play invite
+  app.post("/api/social/invite", async (request, reply) => {
+    const account = requireAccount(request, reply);
+    if (!account) return reply;
+    const body = request.body as { friendId?: unknown };
+    const friendId = typeof body?.friendId === "string" ? body.friendId : "";
+    if (!friendId) {
+      return reply.code(400).send(errorBody("INVALID_PAYLOAD", "Missing friend"));
+    }
+    const result = accounts.sendPlayInvite(account.id, friendId);
+    if (!result.ok) {
+      return reply.code(400).send(errorBody("INVALID_PAYLOAD", result.reason ?? "Could not invite"));
+    }
+    return reply.send({ ok: true });
+  });
+
   // Notifications
   app.get("/api/social/notifications", async (request, reply) => {
     const account = requireAccount(request, reply);
