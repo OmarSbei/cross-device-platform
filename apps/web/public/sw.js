@@ -1,6 +1,6 @@
 /* A small offline shell. It caches the app after the first visit so solo
    trivia still opens without a network. API and socket traffic is never cached. */
-const CACHE = "tessera-v3";
+const CACHE = "tessera-v4";
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
