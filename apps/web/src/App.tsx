@@ -1,6 +1,7 @@
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { CookieNotice } from "./components/CookieNotice";
+import { CookieSettings } from "./components/CookieSettings";
 import { RequireAuth } from "./components/RequireAuth";
 import { sendMetric } from "./lib/metrics";
 
@@ -39,6 +40,12 @@ function PageFallback() {
 }
 
 export function App() {
+  const [cookieSettingsOpen, setCookieSettingsOpen] = useState(false);
+  useEffect(() => {
+    const handler = () => setCookieSettingsOpen(true);
+    window.addEventListener("tessera:cookie-settings", handler);
+    return () => window.removeEventListener("tessera:cookie-settings", handler);
+  }, []);
   return (
     <>
       <PageMetrics />
@@ -160,7 +167,8 @@ export function App() {
           <Route path="*" element={<Navigate to="/signin" replace />} />
         </Routes>
       </Suspense>
-      <CookieNotice />
+      <CookieNotice onOpenSettings={() => setCookieSettingsOpen(true)} />
+      <CookieSettings open={cookieSettingsOpen} onClose={() => setCookieSettingsOpen(false)} />
     </>
   );
 }

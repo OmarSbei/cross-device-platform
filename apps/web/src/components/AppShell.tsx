@@ -201,6 +201,13 @@ export function AppShell({
             <Link to="/terms">Terms</Link>
             <Link to="/privacy">Privacy</Link>
             <Link to="/cookies">Cookies</Link>
+            <button
+              type="button"
+              className="footer-link-button"
+              onClick={() => window.dispatchEvent(new CustomEvent("tessera:cookie-settings"))}
+            >
+              Cookie settings
+            </button>
             <a href="mailto:support.sbei@gmail.com?subject=Report%20a%20problem">
               Report a problem
             </a>

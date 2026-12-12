@@ -11,7 +11,11 @@ function dismissed(): boolean {
   }
 }
 
-export function CookieNotice() {
+interface Props {
+  onOpenSettings?: () => void;
+}
+
+export function CookieNotice({ onOpenSettings }: Props = {}) {
   const location = useLocation();
   const [visible, setVisible] = useState(() => !dismissed());
   // Shared screens and phone controllers are part of a live game, not a place
@@ -23,6 +27,7 @@ export function CookieNotice() {
   const accept = () => {
     try {
       window.localStorage.setItem(KEY, "1");
+      window.localStorage.setItem("tessera.cookieConsent", "essential");
     } catch {
       // The notice can reappear if storage is unavailable.
     }
@@ -44,6 +49,11 @@ export function CookieNotice() {
         <Link to="/privacy" className="storage-notice-link">
           Privacy
         </Link>
+        {onOpenSettings ? (
+          <button type="button" className="storage-notice-link" onClick={onOpenSettings}>
+            Cookie settings
+          </button>
+        ) : null}
         <button type="button" className="ts-btn ts-btn--primary ts-btn--sm" onClick={accept}>
           <span>Got it</span>
         </button>
