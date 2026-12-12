@@ -1,7 +1,10 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync as DatabaseSyncType } from "node:sqlite";
+const sqliteSpecifier = ["node", "sqlite"].join(":");
+const { DatabaseSync } = await import(sqliteSpecifier);
+type DatabaseSync = DatabaseSyncType;
 import {
   TERMS_VERSION,
   avatarFor,
