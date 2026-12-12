@@ -1,5 +1,5 @@
 import type { ReactNode, FormEvent } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { getToken } from "../lib/identity";
 import { SERVER_URL } from "../lib/serverUrl";
@@ -20,14 +20,25 @@ export function AppShell({
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterStatus, setNewsletterStatus] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setMenuOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  useEffect(() => {
     if (menuOpen) {
       document.body.style.overflow = "hidden";
+      window.setTimeout(() => closeMenuButtonRef.current?.focus(), 0);
     } else {
       document.body.style.overflow = "";
     }
@@ -92,6 +103,7 @@ export function AppShell({
             className="site-hamburger"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
+            aria-haspopup="dialog"
             aria-controls="mobile-menu"
             onClick={() => setMenuOpen((open) => !open)}
           >
@@ -147,15 +159,16 @@ export function AppShell({
           className="mobile-menu"
           role="dialog"
           aria-modal="true"
-          aria-label="Main menu"
+          aria-labelledby="mobile-menu-title"
         >
-          <div className="mobile-menu__backdrop" onClick={() => setMenuOpen(false)} />
+          <div className="mobile-menu__backdrop" aria-hidden="true" onClick={() => setMenuOpen(false)} />
           <nav className="mobile-menu__panel" aria-label="Main">
             <div className="mobile-menu__head">
-              <span className="mobile-menu__title">Menu</span>
+              <span className="mobile-menu__title" id="mobile-menu-title">Menu</span>
               <button
                 type="button"
                 className="mobile-menu__close"
+                ref={closeMenuButtonRef}
                 aria-label="Close menu"
                 onClick={() => setMenuOpen(false)}
               >

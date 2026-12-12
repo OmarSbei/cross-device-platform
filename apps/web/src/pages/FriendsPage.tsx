@@ -475,6 +475,7 @@ export function FriendsPage() {
                 <button
                   className="btn btn-primary"
                   disabled={loading || !draft.trim()}
+                  aria-busy={loading}
                   onClick={() => void sendMessage()}
                 >
                   Send

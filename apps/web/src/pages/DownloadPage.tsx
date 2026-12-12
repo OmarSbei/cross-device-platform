@@ -32,8 +32,9 @@ export function DownloadPage() {
                 href="https://github.com/OmarSbei/cross-device-platform/releases"
                 target="_blank"
                 rel="noopener noreferrer"
+              aria-label="Download the Android APK from GitHub"
               >
-                Download APK
+                Download APK on GitHub
               </a>
               <Link to="/" className="btn btn-secondary">
                 Use the web app

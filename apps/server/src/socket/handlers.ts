@@ -569,8 +569,8 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
       });
     });
 
-    // Remove this socket from account tracking on disconnect.
     socket.on("disconnect", () => {
+      // Remove this socket from account tracking.
       const accountId =
         typeof socket.data.accountId === "string" ? socket.data.accountId : null;
       if (accountId) {
@@ -580,9 +580,6 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
           if (set.size === 0) accountSockets.delete(accountId);
         }
       }
-    });
-
-    socket.on("disconnect", () => {
       rate.delete(socket.id);
       const code = typeof socket.data.roomCode === "string" ? socket.data.roomCode : null;
       const playerId =
