@@ -23,7 +23,12 @@ async function main(): Promise<void> {
   if (env.publicWebUrl.includes("localhost")) {
     console.warn("PUBLIC_WEB_URL points to localhost. Email links may not work outside this machine.");
   }
-  console.log(`  database: ${env.databasePath}`);
+  console.log(`  database: ${env.tursoUrl ?? `file:${env.databasePath}`}`);
+  if (process.env.NODE_ENV === "production" && !env.tursoUrl) {
+    console.warn(
+      "TURSO_DATABASE_URL is not set. Accounts are stored in a local file and will be lost on Render restart/redeploy.",
+    );
+  }
   if (
     process.env.NODE_ENV === "production" &&
     !env.databasePath.startsWith("/data")

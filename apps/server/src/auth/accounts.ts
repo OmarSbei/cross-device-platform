@@ -110,6 +110,16 @@ export class AccountStore {
   }
 
   static async create(options: AccountStoreOptions): Promise<AccountStore> {
+    // libsql does not create parent directories for file: URLs, so make sure
+    // the directory exists before opening a local database.
+    if (options.url.startsWith("file:")) {
+      const filePath = options.url.slice("file:".length);
+      if (filePath && filePath !== ":memory:") {
+        const { dirname } = await import("node:path");
+        const { mkdirSync } = await import("node:fs");
+        mkdirSync(dirname(filePath), { recursive: true });
+      }
+    }
     const db = createClient({
       url: options.url,
       authToken: options.authToken ?? undefined,
