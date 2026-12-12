@@ -70,6 +70,8 @@ export interface GameCatalogEntry {
   rules: string[];
   /** Accent color used by the UI for this game. */
   accent: string;
+  /** Optional cover image path or URL shown on game cards. */
+  image?: string;
   /** False for games that are announced but not yet implemented. */
   playable: boolean;
   tags: string[];

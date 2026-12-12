@@ -178,6 +178,7 @@ export const guessGame: GameDefinition<
     "The player with the most points after the last round wins.",
   ],
   accent: "#57c6ff",
+  image: "/games/quick-guess.jpg",
   tags: ["quiz", "fast", "party"],
   settingsSchema: guessSettingsSchema,
 

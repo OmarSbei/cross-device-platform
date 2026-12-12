@@ -141,6 +141,14 @@ export function HomePage() {
         <div className="featured-grid">
           {featured ? (
             <Card className="featured-card" tone="raised">
+              {featured.image ? (
+                <img
+                  className="featured-cover"
+                  src={featured.image}
+                  alt={featured.name}
+                  loading="lazy"
+                />
+              ) : null}
               <span className="featured-glow" style={{ background: featured.accent }} />
               <Badge tone="accent">Playable now</Badge>
               <h3>{featured.name}</h3>

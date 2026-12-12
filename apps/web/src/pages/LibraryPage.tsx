@@ -125,6 +125,14 @@ export function LibraryPage() {
               className={`game-card${game.playable ? "" : " is-soon"}`}
             >
               <span className="game-accent" style={{ background: game.accent }} />
+              {game.image ? (
+                <img
+                  className="game-cover"
+                  src={game.image}
+                  alt={game.name}
+                  loading="lazy"
+                />
+              ) : null}
               <div className="game-card-head">
                 <Badge tone={game.playable ? "success" : "neutral"}>
                   {game.playable ? "Playable now" : "Coming soon"}

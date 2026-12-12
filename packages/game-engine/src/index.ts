@@ -74,6 +74,7 @@ export interface GameDefinition<
   estimatedMinutes: number;
   rules: string[];
   accent: string;
+  image?: string;
   tags: string[];
   /** Optional settings validation; the server rejects invalid settings. */
   settingsSchema?: z.ZodTypeAny;
@@ -131,6 +132,7 @@ export function createGameRegistry(games: AnyGameDefinition[]): GameRegistry {
     modes: game.modes,
     rules: game.rules,
     accent: game.accent,
+    image: game.image,
     playable: true,
     tags: game.tags,
   }));

@@ -211,6 +211,7 @@ export const triviaGame: GameDefinition<
     "The player with the most points after the final round wins.",
   ],
   accent: "#6e5bff",
+  image: "/games/trivia-battle.jpg",
   tags: ["quiz", "fast", "family", "competitive"],
   settingsSchema: triviaSettingsSchema,
 

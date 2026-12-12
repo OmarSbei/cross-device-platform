@@ -288,6 +288,7 @@ export const wolvesGame: GameDefinition<
     "The village wins when every werewolf is gone. The wolves win when they match the rest.",
   ],
   accent: "#ff5c7a",
+  image: "/games/wolves-at-dusk.jpg",
   tags: ["deduction", "party", "social"],
   settingsSchema: wolvesSettingsSchema,
 
