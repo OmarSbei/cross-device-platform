@@ -19,6 +19,22 @@ export function AppShell({
   const [unread, setUnread] = useState(0);
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterStatus, setNewsletterStatus] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (menuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!account) {
@@ -71,6 +87,18 @@ export function AppShell({
           <Link to="/" className="brand-link" aria-label="Tessera home">
             <Logo />
           </Link>
+          <button
+            type="button"
+            className="site-hamburger"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span />
+            <span />
+            <span />
+          </button>
           <nav className="site-nav" aria-label="Main">
             <Link
               to="/games"
@@ -113,6 +141,53 @@ export function AppShell({
           </nav>
         </div>
       </header>
+      {menuOpen ? (
+        <div
+          id="mobile-menu"
+          className="mobile-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Main menu"
+        >
+          <div className="mobile-menu__backdrop" onClick={() => setMenuOpen(false)} />
+          <nav className="mobile-menu__panel" aria-label="Main">
+            <div className="mobile-menu__head">
+              <span className="mobile-menu__title">Menu</span>
+              <button
+                type="button"
+                className="mobile-menu__close"
+                aria-label="Close menu"
+                onClick={() => setMenuOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <Link to="/games" className={location.pathname.startsWith("/games") ? "is-active" : ""}>
+              Games
+            </Link>
+            <Link to="/join">Join a room</Link>
+            <Link to="/friends">Friends</Link>
+            <Link to="/download">Get app</Link>
+            {!loading && account ? (
+              <Link
+                to="/account"
+                className={location.pathname === "/account" ? "is-active" : ""}
+              >
+                <Avatar id={account.id} name={account.name} size={26} />
+                <span>{account.name}</span>
+              </Link>
+            ) : (
+              <Link to="/signin">Sign in</Link>
+            )}
+            {account ? (
+              <Link to="/friends" className="mobile-menu__notif">
+                Notifications{unread > 0 ? ` (${unread})` : ""}
+              </Link>
+            ) : null}
+            <Link to="/display" className="mobile-menu__cta">Host</Link>
+          </nav>
+        </div>
+      ) : null}
       <main className="site-main">{children}</main>
       <footer className="site-footer">
         <div className="container footer-inner">
