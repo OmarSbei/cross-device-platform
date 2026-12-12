@@ -26,10 +26,16 @@ export function HomePage() {
             <Link to="/display" className="ts-btn ts-btn--primary ts-btn--lg">
               Host a room
             </Link>
-            <Link to="/games" className="ts-btn ts-btn--secondary ts-btn--lg">
+            <Link to="/join" className="ts-btn ts-btn--secondary ts-btn--lg">
+              Join with a code
+            </Link>
+            <Link to="/games" className="ts-btn ts-btn--ghost ts-btn--lg">
               Browse games
             </Link>
           </div>
+          <p className="home-trust muted small">
+            No app download. Free to play. Works on any phone.
+          </p>
         </div>
 
         <aside className="home-hero-panel">
