@@ -4,6 +4,7 @@ import { Badge } from "@tessera/ui";
 import { TimerBar } from "./TimerBar";
 import { Leaderboard } from "./Leaderboard";
 import { ordinal } from "../lib/useRemaining";
+import { useI18n } from "../lib/i18n";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 
@@ -18,6 +19,7 @@ export function TriviaController({
   onAnswer: (choiceIndex: number) => Promise<boolean>;
   playerName: string;
 }) {
+  const { t } = useI18n();
   const [pending, setPending] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const question = state.question;
@@ -39,14 +41,14 @@ export function TriviaController({
     const ok = await onAnswer(choiceIndex);
     if (!ok) {
       setPending(null);
-      setNotice("Your answer did not reach the server. Try again.");
+      setNotice(t("answerNotSent"));
     }
   };
 
   if (!question) {
     return (
       <div className="controller">
-        <p className="muted">Waiting for the next question…</p>
+        <p className="muted">{t("waitingNextQuestion")}</p>
       </div>
     );
   }
@@ -55,24 +57,24 @@ export function TriviaController({
     <div className="controller">
       <div className="controller-top">
         <div className="controller-player">
-          <span className="controller-hello">Playing as</span>
+          <span className="controller-hello">{t("playingAs")}</span>
           <strong>{playerName}</strong>
         </div>
         <div className="controller-score">
           <strong>{state.myScore.toLocaleString()}</strong>
-          <span>points</span>
+          <span>{t("points")}</span>
         </div>
       </div>
 
       <div className="controller-meta">
         <span>
-          Question {state.round} of {state.totalRounds}
+          {t("questionOf")} {state.round} {t("of")} {state.totalRounds}
         </span>
         <span>
-          {ordinal(state.rank)} of {state.totalPlayers}
+          {ordinal(state.rank)} {t("of")} {state.totalPlayers}
         </span>
         {state.myStreak > 1 ? (
-          <Badge tone="warning">{state.myStreak} streak</Badge>
+          <Badge tone="warning">{state.myStreak} {t("streak")}</Badge>
         ) : null}
       </div>
 
@@ -89,7 +91,7 @@ export function TriviaController({
         {question.categoryLabel} · {question.difficulty}
       </p>
 
-      <div className="answer-grid" role="group" aria-label="Answer choices">
+      <div className="answer-grid" role="group" aria-label={t("answerChoices")}>
         {question.choices.map((choice, index) => {
           const selected = state.myChoice === index;
           const isCorrect = revealed && state.correctIndex === index;
@@ -123,12 +125,12 @@ export function TriviaController({
 
       {state.hasAnswered && !revealed ? (
         <p className="controller-status" role="status">
-          Answer locked. Look at the big screen for the result.
+          {t("answerLocked")}
         </p>
       ) : null}
 
       {!state.hasAnswered && !revealed ? (
-        <p className="controller-status muted">Tap one answer before the timer ends.</p>
+        <p className="controller-status muted">{t("tapOne")}</p>
       ) : null}
 
       {revealed ? (
@@ -137,14 +139,14 @@ export function TriviaController({
           role="status"
         >
           <div className="controller-result-head">
-            <strong>{state.isCorrect ? "Correct" : "Not this time"}</strong>
+            <strong>{state.isCorrect ? t("correct") : t("notThisTime")}</strong>
             {state.pointsGained !== null && state.pointsGained > 0 ? (
               <span className="points-pop">+{state.pointsGained.toLocaleString()}</span>
             ) : null}
           </div>
           {state.explanation ? <p>{state.explanation}</p> : null}
           <p className="muted">
-            Score {state.myScore.toLocaleString()} · {ordinal(state.rank)} of{" "}
+            {t("score")} {state.myScore.toLocaleString()} · {ordinal(state.rank)} {t("of")}{" "}
             {state.totalPlayers}
           </p>
         </div>
@@ -152,7 +154,7 @@ export function TriviaController({
 
       {revealed && state.leaderboard.length > 0 ? (
         <div className="controller-board">
-          <h3>Standings</h3>
+          <h3>{t("standings")}</h3>
           <Leaderboard
             entries={state.leaderboard}
             highlightId={undefined}

@@ -12,12 +12,14 @@ import { TriviaController } from "../components/TriviaController";
 import { GuessController } from "../components/GuessController";
 import { WolvesController } from "../components/WolvesController";
 import { SiteCredit } from "../components/SiteCredit";
+import { LangToggle } from "../components/LangToggle";
 import { shareRoom } from "../lib/share";
 import { useRoom } from "../lib/useRoom";
 import { useCatalog } from "../lib/useCatalog";
 import { ordinal } from "../lib/useRemaining";
 import { getSavedName, getToken, saveName } from "../lib/identity";
 import { SERVER_URL } from "../lib/serverUrl";
+import { useI18n } from "../lib/i18n";
 
 export function PlayPage() {
   const { code } = useParams<{ code: string }>();
@@ -48,6 +50,7 @@ function NameGate({
   setName: (value: string) => void;
   onReady: () => void;
 }) {
+  const { t, dir } = useI18n();
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (name.trim().length === 0) return;
@@ -56,37 +59,35 @@ function NameGate({
   };
 
   return (
-    <div className="phone-shell">
+    <div className="phone-shell" dir={dir}>
       <header className="phone-header">
         <Link to="/" className="brand-link">
           <Logo size={26} />
         </Link>
-        <span className="phone-room">Room {code}</span>
-        <span />
+        <span className="phone-room">{t("room")} {code}</span>
+        <LangToggle />
       </header>
       <main className="phone-main">
         <Card className="phone-card" tone="raised">
-          <Badge tone="accent">Almost in</Badge>
-          <h1>What should we call you?</h1>
-          <p className="muted">
-            This name shows on the shared screen. You can play as a guest.
-          </p>
+          <Badge tone="accent">{t("almostIn")}</Badge>
+          <h1>{t("whatCallYou")}</h1>
+          <p className="muted">{t("nameShows")}</p>
           <form className="name-form" onSubmit={submit}>
             <input
               className="ts-input"
               value={name}
               onChange={(event) => setName(event.target.value.slice(0, 20))}
-              placeholder="Your name"
+              placeholder={t("yourName")}
               maxLength={20}
               autoFocus
-              aria-label="Your name"
+              aria-label={t("yourName")}
             />
             <Button type="submit" size="lg" block disabled={name.trim().length === 0}>
-              Join room {code}
+              {t("joinRoom")} {code}
             </Button>
           </form>
           <p className="muted small">
-            Or <Link to="/join">enter another code</Link>.
+            {t("orEnterAnother")} <Link to="/join">{t("enterAnotherCode")}</Link>.
           </p>
         </Card>
       </main>
@@ -96,6 +97,7 @@ function NameGate({
 
 function PlaySession({ code }: { code: string }) {
   const navigate = useNavigate();
+  const { t, dir } = useI18n();
   const room = useRoom({ mode: "join", code, roles: ["player"] });
   const catalog = useCatalog();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -167,30 +169,33 @@ function PlaySession({ code }: { code: string }) {
     controller?.results?.ranking.find((entry) => entry.playerId === view?.you?.id)?.rank ?? 1;
 
   return (
-    <div className="phone-shell">
+    <div className="phone-shell" dir={dir}>
       <header className="phone-header">
         <Link to="/" className="brand-link" aria-label="Tessera home">
           <Logo size={26} />
         </Link>
-        <span className="phone-room">Room {code}</span>
-        <span
-          className={`conn-dot conn-dot--${room.phase}`}
-          title={room.phase === "joined" ? "Connected" : room.phase}
-          aria-label={`Connection: ${room.phase}`}
-        />
+        <span className="phone-room">{t("room")} {code}</span>
+        <div className="phone-header-actions">
+          <LangToggle />
+          <span
+            className={`conn-dot conn-dot--${room.phase}`}
+            title={room.phase === "joined" ? t("connected") : room.phase}
+            aria-label={`Connection: ${room.phase}`}
+          />
+        </div>
       </header>
 
       <main className="phone-main">
         {room.phase === "reconnecting" ? (
           <div className="reconnect-banner" role="status">
-            Connection lost. Reconnecting…
+            {t("connectionLost")}
           </div>
         ) : null}
 
         {actionError ? (
           <div className="inline-error" role="alert">
             <span>{actionError}</span>
-            <button type="button" onClick={() => setActionError(null)} aria-label="Dismiss">
+            <button type="button" onClick={() => setActionError(null)} aria-label={t("dismiss")}>
               ×
             </button>
           </div>
@@ -199,14 +204,14 @@ function PlaySession({ code }: { code: string }) {
         {room.error ? (
           <Card className="phone-card" tone="raised">
             <Badge tone="danger">{room.error.code.replace(/_/g, " ")}</Badge>
-            <h1>Can&apos;t join this room</h1>
+            <h1>{t("cantJoin")}</h1>
             <p className="muted">{room.error.message}</p>
             <div className="stack">
               <Button variant="secondary" onClick={() => navigate("/join")}>
-                Try another code
+                {t("tryAnotherCode")}
               </Button>
               <Button variant="ghost" onClick={() => navigate("/")}>
-                Back home
+                {t("backHome")}
               </Button>
             </div>
           </Card>
@@ -215,21 +220,21 @@ function PlaySession({ code }: { code: string }) {
         {!room.error && !view ? (
           <div className="phone-loading">
             <Spinner size={28} />
-            <p>Joining room {code}…</p>
+            <p>{t("joiningRoom")} {code}…</p>
             {room.phase === "error" ? (
-              <p className="muted small">Check that the server runs at {SERVER_URL}.</p>
+              <p className="muted small">{t("checkServer")} {SERVER_URL}.</p>
             ) : null}
           </div>
         ) : null}
 
         {view && !finished && !playing ? (
           <Card className="phone-card lobby-card" tone="raised">
-            <Badge tone="accent">Lobby</Badge>
-            <h1>You&apos;re in.</h1>
-            <p className="muted">Keep this page open. The host starts the game.</p>
+            <Badge tone="accent">{t("lobby")}</Badge>
+            <h1>{t("youAreIn")}</h1>
+            <p className="muted">{t("keepOpen")}</p>
 
             <div className="lobby-code-line">
-              <span>Room</span>
+              <span>{t("room")}</span>
               <strong>{code}</strong>
             </div>
             <Button
@@ -239,11 +244,11 @@ function PlaySession({ code }: { code: string }) {
                 void shareRoom(code, selectedGame?.name);
               }}
             >
-              Share invite
+              {t("shareInvite")}
             </Button>
 
             <section>
-              <h3>In the room ({view.room.players.length})</h3>
+              <h3>{t("inTheRoom")} ({view.room.players.length})</h3>
               <PlayerStrip players={view.room.players} />
             </section>
 
@@ -273,14 +278,12 @@ function PlaySession({ code }: { code: string }) {
               />
             ) : (
               <p className="waiting-note">
-                {selectedGame
-                  ? "Waiting for the host to start…"
-                  : "Waiting for the host to choose a game…"}
+                {selectedGame ? t("waitingStart") : t("waitingChoose")}
               </p>
             )}
 
             <Button variant="ghost" onClick={() => void leave()}>
-              Leave room
+              {t("leaveRoom")}
             </Button>
           </Card>
         ) : null}
@@ -323,13 +326,13 @@ function PlaySession({ code }: { code: string }) {
 
         {view && finished && !wolvesController && controller ? (
           <Card className="phone-card results-card" tone="raised">
-            <Badge tone="accent">Final results</Badge>
+            <Badge tone="accent">{t("finalResults")}</Badge>
             <h1>
-              {myRank === 1 ? "You win!" : `You finished ${ordinal(myRank)}`}
+              {myRank === 1 ? t("youWin") : `${t("youFinished")} ${ordinal(myRank)}`}
             </h1>
             <p className="big-score">
               {((controller as { myScore?: number }).myScore ?? 0).toLocaleString()}
-              <span> points</span>
+              <span> {t("points")}</span>
             </p>
             <Leaderboard
               entries={
@@ -340,13 +343,13 @@ function PlaySession({ code }: { code: string }) {
             />
             {view.you?.isCreator ? (
               <Button size="lg" block onClick={() => void rematch()}>
-                Start a rematch
+                {t("startRematch")}
               </Button>
             ) : (
-              <p className="muted">The host can start a rematch.</p>
+              <p className="muted">{t("hostCanRematch")}</p>
             )}
             <Button variant="ghost" onClick={() => void leave()}>
-              Leave room
+              {t("leaveRoom")}
             </Button>
           </Card>
         ) : null}
@@ -354,7 +357,7 @@ function PlaySession({ code }: { code: string }) {
         {view && playing && !controller ? (
           <div className="phone-loading">
             <Spinner size={26} />
-            <p>Starting the game…</p>
+            <p>{t("startingGame")}</p>
           </div>
         ) : null}
       </main>

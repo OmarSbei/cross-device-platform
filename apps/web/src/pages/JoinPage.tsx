@@ -138,7 +138,7 @@ export function JoinPage() {
         <aside className="join-aside">
           <h2>Good to know</h2>
           <ul className="check-list">
-            <li>Sign in once to join; your name and scores are saved.</li>
+            <li>No account needed. Type a name and join with the room code.</li>
             <li>The shared screen shows the game. Your phone shows only your controls.</li>
             <li>If your phone sleeps, its score is kept when it reconnects.</li>
             <li>Rooms expire after two hours of inactivity.</li>

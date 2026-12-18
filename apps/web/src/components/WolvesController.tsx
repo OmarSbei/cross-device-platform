@@ -3,13 +3,14 @@ import type { WolvesControllerState } from "@tessera/game-wolves";
 import { Avatar, Badge, Button, Card } from "@tessera/ui";
 import { TimerBar } from "./TimerBar";
 import { Leaderboard } from "./Leaderboard";
+import { useI18n, type TKey } from "../lib/i18n";
 
-const PHASE_LABEL: Record<WolvesControllerState["phase"], string> = {
-  night: "Night",
-  dawn: "Dawn",
-  discussion: "Discussion",
-  vote: "Village vote",
-  finished: "Finished",
+const PHASE_KEY: Record<WolvesControllerState["phase"], TKey> = {
+  night: "night",
+  dawn: "dawn",
+  discussion: "discussion",
+  vote: "vote",
+  finished: "finished",
 };
 
 export function WolvesController({
@@ -23,6 +24,7 @@ export function WolvesController({
   onAction: (type: "night" | "vote", targetId: string) => Promise<string | null>;
   playerName: string;
 }) {
+  const { t } = useI18n();
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,12 +50,12 @@ export function WolvesController({
     return (
       <Card className="phone-card results-card" tone="raised">
         <Badge tone={won ? "success" : "danger"}>
-          {state.winner === "wolves" ? "Wolves win" : "Village wins"}
+          {state.winner === "wolves" ? t("wolvesWin") : t("villageWins")}
         </Badge>
-        <h1>{won ? "Your side won" : "Your side lost"}</h1>
+        <h1>{won ? t("yourSideWon") : t("yourSideLost")}</h1>
         <p className="muted">
-          You were a {state.roleLabel.toLowerCase()}.
-          {state.alive ? " You survived." : " You were eliminated."}
+          {t("youWereA")} {state.roleLabel.toLowerCase()}.
+          {state.alive ? ` ${t("youSurvived")}` : ` ${t("youEliminated")}`}
         </p>
         {state.results ? (
           <Leaderboard entries={state.results.ranking} highlightId={undefined} />
@@ -63,31 +65,30 @@ export function WolvesController({
   }
 
   const revealed = state.phase === "dawn";
-  const actionLabel =
-    state.actionKind === "vote" ? "Vote to remove" : "Choose a target";
+  const actionLabel = state.actionKind === "vote" ? t("voteToRemove") : t("chooseTarget");
   const roleClass = `wolves-role wolves-role--${state.role}`;
 
   return (
     <div className="controller">
       <div className="controller-top">
         <div className="controller-player">
-          <span className="controller-hello">Playing as</span>
+          <span className="controller-hello">{t("playingAs")}</span>
           <strong>{playerName}</strong>
         </div>
         <Badge tone={state.alive ? "success" : "danger"}>
-          {state.alive ? "Alive" : "Out"}
+          {state.alive ? t("alive") : t("out")}
         </Badge>
       </div>
 
       <div className={roleClass}>
         <div className="wolves-role-head">
-          <span>Your secret role</span>
+          <span>{t("yourSecretRole")}</span>
           <strong>{state.roleLabel}</strong>
         </div>
         <p>{state.hint}</p>
         {state.teammates.length > 0 ? (
           <p className="wolves-role-pack">
-            Your pack: {state.teammates.map((mate) => mate.name).join(", ")}
+            {t("yourPack")}: {state.teammates.map((mate) => mate.name).join(", ")}
           </p>
         ) : null}
         {state.notes.length > 0 ? (
@@ -103,7 +104,7 @@ export function WolvesController({
 
       <div className="controller-meta">
         <span>
-          Night {state.round} · {PHASE_LABEL[state.phase]}
+          {t("nightRound")} {state.round} · {t(PHASE_KEY[state.phase])}
         </span>
       </div>
 
@@ -117,34 +118,30 @@ export function WolvesController({
 
       {state.phase === "discussion" ? (
         <Card tone="outline" className="wolves-talk">
-          <h2>Talk it out</h2>
-          <p className="muted">
-            Who voted strangely? Who was too quiet? The vote starts when the timer
-            ends.
-          </p>
+          <h2>{t("talkItOut")}</h2>
+          <p className="muted">{t("talkDesc")}</p>
         </Card>
       ) : null}
 
       {state.phase === "dawn" ? (
         <Card tone="outline" className="wolves-talk">
-          <h2>Dawn</h2>
+          <h2>{t("dawn")}</h2>
           <p className="muted">
             {state.lastNight?.saved
-              ? "The doctor saved the target."
+              ? t("doctorSaved")
               : state.lastNight?.victimName
-                ? `${state.lastNight.victimName} was taken in the night.`
-                : "No one was taken."}
+                ? `${state.lastNight.victimName} ${t("takenInNight")}`
+                : t("noOneTaken")}
           </p>
         </Card>
       ) : null}
 
       {state.actionKind && state.alive ? (
         <section className="wolves-actions">
-          <h3>{state.hasActed ? "Choice locked" : actionLabel}</h3>
+          <h3>{state.hasActed ? t("choiceLocked") : actionLabel}</h3>
           {state.hasActed ? (
             <p className="controller-status" role="status">
-              Wait for the other devices. You can change nothing until the next
-              phase.
+              {t("waitOthers")}
             </p>
           ) : (
             <div className="wolves-targets">
@@ -170,16 +167,14 @@ export function WolvesController({
 
       {!state.alive ? (
         <Card tone="outline" className="wolves-talk">
-          <h2>You are out</h2>
-          <p className="muted">
-            Stay quiet and watch. The game ends when one side wins.
-          </p>
+          <h2>{t("youAreOut")}</h2>
+          <p className="muted">{t("outDesc")}</p>
         </Card>
       ) : null}
 
       {state.log.length > 0 ? (
         <div className="wolves-log-wrap">
-          <h3>Latest</h3>
+          <h3>{t("latest")}</h3>
           <ul className="wolves-log">
             {state.log.map((entry) => (
               <li key={`${entry.at}-${entry.text}`}>{entry.text}</li>
@@ -189,7 +184,7 @@ export function WolvesController({
       ) : null}
 
       <Button variant="ghost" onClick={() => window.location.assign("/")}>
-        Leave
+        {t("leave")}
       </Button>
     </div>
   );

@@ -1,10 +1,8 @@
 import type { ReactNode, FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { getToken } from "../lib/identity";
 import { SERVER_URL } from "../lib/serverUrl";
-import { Avatar, Logo } from "@tessera/ui";
-import { useAuth } from "../lib/auth";
+import { Logo } from "@tessera/ui";
 import { SiteCredit } from "./SiteCredit";
 
 export function AppShell({
@@ -15,8 +13,6 @@ export function AppShell({
   wide?: boolean;
 }) {
   const location = useLocation();
-  const { account, loading } = useAuth();
-  const [unread, setUnread] = useState(0);
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterStatus, setNewsletterStatus] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -46,34 +42,6 @@ export function AppShell({
       document.body.style.overflow = "";
     };
   }, [menuOpen]);
-
-  useEffect(() => {
-    if (!account) {
-      setUnread(0);
-      return;
-    }
-    const token = getToken();
-    if (!token) return;
-    let active = true;
-    const load = async () => {
-      try {
-        const response = await fetch(`${SERVER_URL}/api/social/notifications`, {
-          headers: { authorization: `Bearer ${token}` },
-        });
-        if (!response.ok) return;
-        const data = (await response.json()) as { unread: number };
-        if (active) setUnread(data.unread);
-      } catch {
-        // ignore
-      }
-    };
-    void load();
-    const timer = window.setInterval(() => void load(), 30000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [account]);
 
   const subscribe = async (event: FormEvent) => {
     event.preventDefault();
@@ -119,34 +87,7 @@ export function AppShell({
               Games
             </Link>
             <Link to="/join">Join a room</Link>
-            <Link to="/friends">Friends</Link>
             <Link to="/download">Get app</Link>
-            {!loading && account ? (
-              <Link
-                to="/account"
-                className={`nav-account${
-                  location.pathname === "/account" ? " is-active" : ""
-                }`}
-              >
-                <Avatar id={account.id} name={account.name} size={26} />
-                <span>{account.name}</span>
-              </Link>
-            ) : (
-              <Link
-                to="/signin"
-                className={`site-nav-signin${
-                  location.pathname === "/signin" ? " is-active" : ""
-                }`}
-              >
-                Sign in
-              </Link>
-            )}
-            {account ? (
-              <Link to="/notifications" className="notif-bell" aria-label="Notifications">
-                🔔
-                {unread > 0 ? <span className="badge">{unread}</span> : null}
-              </Link>
-            ) : null}
             <Link to="/display" className="site-nav-cta">
               Host
             </Link>
@@ -179,24 +120,7 @@ export function AppShell({
               Games
             </Link>
             <Link to="/join">Join a room</Link>
-            <Link to="/friends">Friends</Link>
             <Link to="/download">Get app</Link>
-            {!loading && account ? (
-              <Link
-                to="/account"
-                className={location.pathname === "/account" ? "is-active" : ""}
-              >
-                <Avatar id={account.id} name={account.name} size={26} />
-                <span>{account.name}</span>
-              </Link>
-            ) : (
-              <Link to="/signin">Sign in</Link>
-            )}
-            {account ? (
-              <Link to="/notifications" className="mobile-menu__notif">
-                Notifications{unread > 0 ? ` (${unread})` : ""}
-              </Link>
-            ) : null}
             <Link to="/display" className="mobile-menu__cta">Host</Link>
           </nav>
         </div>
@@ -233,6 +157,7 @@ export function AppShell({
               value={newsletterEmail}
               onChange={(e) => setNewsletterEmail(e.target.value)}
               required
+              aria-label="Email address"
             />
             <button className="ts-btn ts-btn--primary ts-btn--sm" type="submit">
               Subscribe

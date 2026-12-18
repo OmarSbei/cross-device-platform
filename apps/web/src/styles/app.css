@@ -1019,6 +1019,34 @@ select {
   border-bottom: 1px solid var(--ts-line);
 }
 
+.phone-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lang-toggle {
+  border: 1px solid var(--ts-line);
+  background: transparent;
+  color: var(--ts-text);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.lang-toggle:hover {
+  border-color: var(--ts-accent);
+  color: var(--ts-accent);
+}
+
+.lang-toggle:focus-visible {
+  outline: 2px solid var(--ts-accent);
+  outline-offset: 2px;
+}
+
 .phone-room {
   font-size: 11px;
   letter-spacing: 0.16em;
