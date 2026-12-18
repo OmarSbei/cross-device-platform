@@ -1,10 +1,14 @@
 import { Link } from "react-router-dom";
 import { AppShell } from "../components/AppShell";
+import { localizeGame } from "../lib/gameDescriptions";
+import { useI18n } from "../lib/i18n";
 import { useCatalog } from "../lib/useCatalog";
 
 export function HomePage() {
   const { games } = useCatalog();
-  const playable = games?.filter((game) => game.playable) ?? [];
+  const { lang } = useI18n();
+  const playable =
+    games?.filter((game) => game.playable).map((game) => localizeGame(game, lang)) ?? [];
   const featured = playable[0];
   const library = playable.slice(1, 7);
 

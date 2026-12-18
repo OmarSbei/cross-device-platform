@@ -5,16 +5,19 @@ import { GAME_CATEGORIES } from "@tessera/contracts";
 import { Badge, Card, EmptyState } from "@tessera/ui";
 import { AppShell } from "../components/AppShell";
 import { RecommendationDialog } from "../components/RecommendationDialog";
+import { localizeGame } from "../lib/gameDescriptions";
+import { useI18n } from "../lib/i18n";
 import { useCatalog } from "../lib/useCatalog";
 
 export function LibraryPage() {
   const { games, loading, error, reload } = useCatalog();
+  const { lang } = useI18n();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<GameCategory | "all">("all");
   const [recoOpen, setRecoOpen] = useState(false);
 
   const filtered = useMemo(() => {
-    const list = games ?? [];
+    const list = (games ?? []).map((game) => localizeGame(game, lang));
     const search = query.trim().toLowerCase();
     return list.filter((game) => {
       const matchesCategory = category === "all" || game.category === category;
@@ -25,7 +28,7 @@ export function LibraryPage() {
         game.tags.some((tag) => tag.includes(search));
       return matchesCategory && matchesSearch;
     });
-  }, [games, query, category]);
+  }, [games, query, category, lang]);
 
   return (
     <AppShell wide>

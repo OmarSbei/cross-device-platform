@@ -1,7 +1,7 @@
 {
-  "name": "Tessera",
+  "name": "Tessera — Party games on every screen",
   "short_name": "Tessera",
-  "description": "Your phone is the controller. Every screen is the stage.",
+  "description": "Your phone is the controller. Every screen is the stage. | هاتفك هو جهاز التحكم. كل شاشة هي المسرح.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
