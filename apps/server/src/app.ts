@@ -45,6 +45,12 @@ const TICK_INTERVAL_MS = 200;
 const SWEEP_INTERVAL_MS = 60_000;
 const PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
+/** Frontends we host ourselves. Extra origins can come from CORS_ORIGIN. */
+const BUILT_IN_WEB_ORIGINS = [
+  "https://tessera-platform.netlify.app",
+  "https://tessera-web-5dqu.onrender.com",
+];
+
 export async function buildServer(
   options: BuildServerOptions = {},
 ): Promise<BuiltServer> {
@@ -52,15 +58,23 @@ export async function buildServer(
   const app = Fastify({ logger: options.logger ?? true });
   applyHardening(app, env);
 
+  // Allow the configured origins and our own hosted frontends.
+  const allowedOrigins = new Set([
+    ...env.corsOrigins,
+    ...BUILT_IN_WEB_ORIGINS,
+  ]);
+  const corsOrigin =
+    env.corsOrigins.length > 0 ? [...allowedOrigins] : true;
+
   await app.register(cors, {
-    origin: env.corsOrigins.length > 0 ? env.corsOrigins : true,
+    origin: corsOrigin,
     credentials: true,
   });
 
   const io = new Server(app.server, {
     serveClient: false,
     cors: {
-      origin: env.corsOrigins.length > 0 ? env.corsOrigins : true,
+      origin: corsOrigin,
       methods: ["GET", "POST", "PATCH"],
     },
     pingInterval: 20_000,
