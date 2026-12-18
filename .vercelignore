@@ -1,0 +1,14 @@
+# Vercel hosts only the web frontend. Keep all pnpm workspace folders
+# (apps/*, packages/*) so "pnpm install --frozen-lockfile" stays in sync.
+Dockerfile
+netlify.toml
+docs
+backups
+data
+scripts
+.freebuff
+.turbo
+.env
+.env.*
+*.zip
+*.log
