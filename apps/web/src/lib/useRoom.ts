@@ -111,6 +111,9 @@ export function useRoom({
 
     socket.on(SERVER_EVENTS.state, (next: RoomView) => {
       if (disposed) return;
+      // A screen that is creating a room can still get the state of an old room
+      // saved on this device. Ignore it until the new room exists.
+      if (mode === "create" && !hasJoined) return;
       setView(next);
       setPhase("joined");
       setError(null);
@@ -118,6 +121,8 @@ export function useRoom({
 
     socket.on(SERVER_EVENTS.sessionReplaced, (payload: { message: string }) => {
       if (disposed) return;
+      // Same rule as above: an old room session closing is not an error here.
+      if (mode === "create" && !hasJoined) return;
       setError({ code: "SESSION_EXPIRED", message: payload.message });
       setPhase("error");
       socket.disconnect();
@@ -125,6 +130,7 @@ export function useRoom({
 
     socket.on(SERVER_EVENTS.roomClosed, (payload: { message?: string }) => {
       if (disposed) return;
+      if (mode === "create" && !hasJoined) return;
       setError({
         code: "ROOM_EXPIRED",
         message: payload.message ?? "This room has closed.",

@@ -238,57 +238,75 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
     };
   }
 
-  io.on("connection", async (socket: Socket) => {
+  io.on("connection", (socket: Socket) => {
     const token =
       typeof socket.handshake.auth?.token === "string"
         ? socket.handshake.auth.token
         : null;
-    const account = await deps.accounts.getIdentityByToken(token);
-    let restored: Identity | null = null;
 
-    if (account && token) {
-      socket.data.accountId = account.id;
-      socket.data.token = token;
-      restored = {
-        playerId: account.id,
-        name: account.name,
-        avatar: account.avatar,
-        token,
-      };
-    } else {
-      const existing = sessions.get(token);
-      if (existing) {
-        socket.data.token = existing.token;
+    // Resolve the device identity in the background. Register the event
+    // handlers first so a join or create sent right after connect is not lost
+    // while the database lookup is still running.
+    const ready = (async () => {
+      const account = await deps.accounts.getIdentityByToken(token);
+      let restored: Identity | null = null;
+
+      if (account && token) {
+        socket.data.accountId = account.id;
+        socket.data.token = token;
         restored = {
-          playerId: existing.playerId,
-          name: existing.name,
-          avatar: existing.avatar,
-          token: existing.token,
+          playerId: account.id,
+          name: account.name,
+          avatar: account.avatar,
+          token,
         };
+      } else {
+        const existing = sessions.get(token);
+        if (existing) {
+          socket.data.token = existing.token;
+          restored = {
+            playerId: existing.playerId,
+            name: existing.name,
+            avatar: existing.avatar,
+            token: existing.token,
+          };
+        }
       }
-    }
 
-    // Track this socket for the signed-in account so chat messages can be delivered.
-    if (socket.data.accountId) {
-      const set = accountSockets.get(socket.data.accountId) ?? new Set<string>();
-      set.add(socket.id);
-      accountSockets.set(socket.data.accountId, set);
-    }
-
-    if (restored) {
-      // Restore a device that reconnects after a refresh or a network drop.
-      const room = [...rooms.activeRooms()].find((candidate) =>
-        candidate.participants.has(restored.playerId),
-      );
-      const participant = room?.participants.get(restored.playerId);
-      if (room && participant) {
-        attach(socket, room, participant, restored);
-        realtime.broadcast(room);
-        socket.emit(SERVER_EVENTS.state, realtime.viewFor(room, participant));
+      // Track this socket for the signed-in account so chat messages can be delivered.
+      if (socket.data.accountId) {
+        const set = accountSockets.get(socket.data.accountId) ?? new Set<string>();
+        set.add(socket.id);
+        accountSockets.set(socket.data.accountId, set);
       }
-    }
 
-    socket.on(CLIENT_EVENTS.roomCreate, async (payload: unknown, rawAck?: unknown) => {
+      if (restored) {
+        // Restore a device that reconnects after a refresh or a network drop.
+        const room = [...rooms.activeRooms()].find((candidate) =>
+          candidate.participants.has(restored.playerId),
+        );
+        const participant = room?.participants.get(restored.playerId);
+        if (room && participant) {
+          attach(socket, room, participant, restored);
+          realtime.broadcast(room);
+          socket.emit(SERVER_EVENTS.state, realtime.viewFor(room, participant));
+        }
+      }
+    })().catch((error: unknown) => {
+      console.error("[socket] identity restore failed", error);
+    });
+
+    /** Run a room event only after the device identity is restored. */
+    const onRoomEvent = (
+      event: string,
+      handler: (...args: any[]) => void,
+    ): void => {
+      socket.on(event, (...args: any[]) => {
+        void ready.then(() => handler(...args));
+      });
+    };
+
+    onRoomEvent(CLIENT_EVENTS.roomCreate, async (payload: unknown, rawAck?: unknown) => {
       const ack = ackOf(rawAck);
       await respond(ack, async () => {
         checkRate(socket);
@@ -316,7 +334,7 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
       });
     });
 
-    socket.on(CLIENT_EVENTS.roomJoin, async (payload: unknown, rawAck?: unknown) => {
+    onRoomEvent(CLIENT_EVENTS.roomJoin, async (payload: unknown, rawAck?: unknown) => {
       const ack = ackOf(rawAck);
       await respond(ack, async () => {
         checkRate(socket);
@@ -366,7 +384,7 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
       });
     });
 
-    socket.on(CLIENT_EVENTS.roomLeave, (_payload: unknown, rawAck?: unknown) => {
+    onRoomEvent(CLIENT_EVENTS.roomLeave, (_payload: unknown, rawAck?: unknown) => {
       const ack = ackOf(rawAck);
       respond(ack, () => {
         const { room, participant } = currentRoom(socket);
@@ -380,7 +398,7 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
       });
     });
 
-    socket.on(CLIENT_EVENTS.roomSetRoles, (payload: unknown, rawAck?: unknown) => {
+    onRoomEvent(CLIENT_EVENTS.roomSetRoles, (payload: unknown, rawAck?: unknown) => {
       const ack = ackOf(rawAck);
       respond(ack, () => {
         checkRate(socket);
@@ -409,7 +427,7 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
       });
     });
 
-    socket.on(CLIENT_EVENTS.roomSelectGame, (payload: unknown, rawAck?: unknown) => {
+    onRoomEvent(CLIENT_EVENTS.roomSelectGame, (payload: unknown, rawAck?: unknown) => {
       const ack = ackOf(rawAck);
       respond(ack, () => {
         checkRate(socket);
@@ -454,7 +472,7 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
       });
     });
 
-    socket.on(CLIENT_EVENTS.gameStart, (payload: unknown, rawAck?: unknown) => {
+    onRoomEvent(CLIENT_EVENTS.gameStart, (payload: unknown, rawAck?: unknown) => {
       const ack = ackOf(rawAck);
       respond(ack, () => {
         checkRate(socket);
@@ -469,7 +487,7 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
       });
     });
 
-    socket.on(CLIENT_EVENTS.gameAnswer, (payload: unknown, rawAck?: unknown) => {
+    onRoomEvent(CLIENT_EVENTS.gameAnswer, (payload: unknown, rawAck?: unknown) => {
       const ack = ackOf(rawAck);
       respond(ack, () => {
         checkRate(socket);
@@ -483,7 +501,7 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
       });
     });
 
-    socket.on(CLIENT_EVENTS.gameAction, (payload: unknown, rawAck?: unknown) => {
+    onRoomEvent(CLIENT_EVENTS.gameAction, (payload: unknown, rawAck?: unknown) => {
       const ack = ackOf(rawAck);
       respond(ack, () => {
         checkRate(socket);
@@ -497,7 +515,7 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
       });
     });
 
-    socket.on(CLIENT_EVENTS.gameRematch, (payload: unknown, rawAck?: unknown) => {
+    onRoomEvent(CLIENT_EVENTS.gameRematch, (payload: unknown, rawAck?: unknown) => {
       const ack = ackOf(rawAck);
       respond(ack, () => {
         checkRate(socket);
@@ -512,7 +530,7 @@ export function registerSocketHandlers(deps: HandlerDeps): void {
       });
     });
 
-    socket.on(CLIENT_EVENTS.chatSend, async (payload: unknown, rawAck?: unknown) => {
+    onRoomEvent(CLIENT_EVENTS.chatSend, async (payload: unknown, rawAck?: unknown) => {
       const ack = ackOf(rawAck);
       await respond(ack, async () => {
         checkRate(socket);

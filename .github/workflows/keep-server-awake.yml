@@ -1,0 +1,16 @@
+name: Keep Tessera server awake
+
+# Render's free plan stops a server after 15 minutes with no visitors.
+# This ping runs every 10 minutes so the game server stays awake.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the game server
+        run: curl -fsS --max-time 60 --retry 2 https://cross-device-platform-1.onrender.com/health
